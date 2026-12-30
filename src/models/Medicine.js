@@ -33,6 +33,8 @@ const audioMetaEntrySchema = new Schema(
     generatedAt: { type: Date, default: null },
     contentHash: { type: String, trim: true, default: null },
     status: { type: String, enum: AUDIO_STATUSES, default: 'not_generated' },
+    errorCode: { type: String, trim: true, default: null },
+    retryAfter: { type: Date, default: null },
   },
   { _id: false },
 );
@@ -171,6 +173,8 @@ const medicineSchema = new Schema(
           generatedAt: null,
           contentHash: null,
           status: 'not_generated',
+          errorCode: null,
+          retryAfter: null,
         }),
       },
       en: {
@@ -182,6 +186,8 @@ const medicineSchema = new Schema(
           generatedAt: null,
           contentHash: null,
           status: 'not_generated',
+          errorCode: null,
+          retryAfter: null,
         }),
       },
       ku: {
@@ -193,6 +199,8 @@ const medicineSchema = new Schema(
           generatedAt: null,
           contentHash: null,
           status: 'not_generated',
+          errorCode: null,
+          retryAfter: null,
         }),
       },
       hi: {
@@ -204,6 +212,8 @@ const medicineSchema = new Schema(
           generatedAt: null,
           contentHash: null,
           status: 'not_generated',
+          errorCode: null,
+          retryAfter: null,
         }),
       },
     },
@@ -346,6 +356,19 @@ function resolveLanguageAudioState(doc, lang) {
   const generatedAt = rawMeta?.generatedAt
     ? new Date(rawMeta.generatedAt).toISOString()
     : null;
+  const rawErrorCode =
+    rawStatus === 'failed' &&
+    typeof rawMeta?.errorCode === 'string' &&
+    rawMeta.errorCode.trim().length > 0
+      ? rawMeta.errorCode.trim()
+      : null;
+  const rawRetryAfter =
+    rawStatus === 'failed' && rawMeta?.retryAfter
+      ? (() => {
+          const parsed = new Date(rawMeta.retryAfter);
+          return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
+        })()
+      : null;
 
   const isTracked = Boolean(
     rawContentHash || rawPublicId || rawStatus !== 'not_generated',
@@ -362,6 +385,8 @@ function resolveLanguageAudioState(doc, lang) {
           generatedAt,
           contentHash: rawContentHash,
           status: 'ready',
+          errorCode: null,
+          retryAfter: null,
         };
       }
       return {
@@ -371,6 +396,8 @@ function resolveLanguageAudioState(doc, lang) {
         generatedAt,
         contentHash: rawContentHash,
         status: 'outdated',
+        errorCode: null,
+        retryAfter: null,
       };
     }
 
@@ -381,6 +408,8 @@ function resolveLanguageAudioState(doc, lang) {
       generatedAt,
       contentHash: rawContentHash,
       status: rawStatus,
+      errorCode: rawErrorCode,
+      retryAfter: rawRetryAfter,
     };
   }
 
@@ -393,6 +422,8 @@ function resolveLanguageAudioState(doc, lang) {
       generatedAt: null,
       contentHash: null,
       status: 'ready',
+      errorCode: null,
+      retryAfter: null,
     };
   }
 
@@ -403,6 +434,8 @@ function resolveLanguageAudioState(doc, lang) {
     generatedAt: null,
     contentHash: null,
     status: 'not_generated',
+    errorCode: null,
+    retryAfter: null,
   };
 }
 

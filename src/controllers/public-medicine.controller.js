@@ -19,7 +19,7 @@ function createPublicMedicineController(deps = {}) {
       const { qrToken } = req.validated?.params ?? req.params;
       const requestedLanguage = req.validated?.query?.lang ?? DEFAULT_LANGUAGE;
 
-      res.setHeader('Cache-Control', 'private, no-cache');
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
 
       const findQuery = MedicineModel.findOne({
         'qrCode.token': qrToken,

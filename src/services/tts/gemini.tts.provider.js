@@ -78,28 +78,127 @@ function isInvalidKeyError(payload) {
   return false;
 }
 
-function parseRetryDelayMs(payload) {
+function parseRetryAfterHeaderMs(response) {
+  const headerValue = response?.headers?.get?.('retry-after');
+  if (typeof headerValue !== 'string' || headerValue.trim().length === 0) {
+    return null;
+  }
+
+  const trimmed = headerValue.trim();
+  if (/^\d+(?:\.\d+)?$/.test(trimmed)) {
+    const seconds = Number(trimmed);
+    return Number.isFinite(seconds) && seconds > 0
+      ? Math.round(seconds * 1000)
+      : null;
+  }
+
+  const parsedDate = Date.parse(trimmed);
+  if (!Number.isNaN(parsedDate)) {
+    const delta = parsedDate - Date.now();
+    return delta > 0 ? delta : null;
+  }
+
+  return null;
+}
+
+function parseExplicitRetryDelayMs(response, payload) {
   const details = payload?.error?.details;
   if (Array.isArray(details)) {
     for (const item of details) {
       if (item && typeof item.retryDelay === 'string') {
-        const secMatch = /^(\d+(?:\.\d+)?)s$/.exec(item.retryDelay.trim());
+        const secMatch = /^(\d+(?:\.\d+)?)s$/i.exec(item.retryDelay.trim());
         if (secMatch) {
-          return Math.round(Number(secMatch[1]) * 1000);
+          const ms = Math.round(Number(secMatch[1]) * 1000);
+          if (ms > 0) return ms;
         }
       }
     }
   }
 
+  const headerMs = parseRetryAfterHeaderMs(response);
+  if (headerMs !== null) {
+    return headerMs;
+  }
+
   const message = String(payload?.error?.message || '');
-  if (/per day|daily/i.test(message) || /retry in \d+h/i.test(message)) {
-    return 3_600_000;
+  const hourMinMatch = /retry in (\d+)\s*h(?:ours?)?(?:\s+(\d+)\s*m(?:in(?:utes?)?)?)?/i.exec(
+    message,
+  );
+  if (hourMinMatch) {
+    const hours = Number(hourMinMatch[1]);
+    const mins = hourMinMatch[2] ? Number(hourMinMatch[2]) : 0;
+    const totalMs = (hours * 3600 + mins * 60) * 1000;
+    if (totalMs > 0) return totalMs;
   }
-  const secInMsg = /retry in (\d+(?:\.\d+)?)s/i.exec(message);
+
+  const minMatch = /retry in (\d+(?:\.\d+)?)\s*m(?:in(?:utes?)?)?(?:\b|$)/i.exec(
+    message,
+  );
+  if (minMatch) {
+    const totalMs = Math.round(Number(minMatch[1]) * 60 * 1000);
+    if (totalMs > 0) return totalMs;
+  }
+
+  const secInMsg = /retry in (\d+(?:\.\d+)?)\s*s(?:ec(?:onds?)?)?(?:\b|$)/i.exec(
+    message,
+  );
   if (secInMsg) {
-    return Math.round(Number(secInMsg[1]) * 1000);
+    const totalMs = Math.round(Number(secInMsg[1]) * 1000);
+    if (totalMs > 0) return totalMs;
   }
+
   return null;
+}
+
+const QUOTA_EXHAUSTION_MESSAGE_PATTERN =
+  /exceeded your current quota|quota exceeded|insufficient[_ ]quota|billing|credits?|per day|daily|limit:\s*0|retry in \d+\s*h/i;
+
+const QUOTA_EXHAUSTION_VIOLATION_PATTERN =
+  /perday|daily|billing|credit|freetier|limit:\s*0/i;
+
+function isQuotaExhaustedResponse(payload, retryAfterMs) {
+  if (retryAfterMs !== null && retryAfterMs > MAX_RETRYABLE_DELAY_MS) {
+    return true;
+  }
+
+  const message = String(payload?.error?.message || '');
+  if (QUOTA_EXHAUSTION_MESSAGE_PATTERN.test(message)) {
+    return true;
+  }
+
+  const details = payload?.error?.details;
+  if (Array.isArray(details)) {
+    for (const item of details) {
+      if (!item || typeof item !== 'object') continue;
+      const typeName = String(item['@type'] || '');
+      if (!/QuotaFailure/i.test(typeName)) continue;
+
+      const violations = Array.isArray(item.violations) ? item.violations : [];
+      if (violations.length === 0) {
+        return true;
+      }
+
+      const hasQuotaExhaustionViolation = violations.some((violation) => {
+        const text = [
+          violation?.quotaId,
+          violation?.quotaMetric,
+          violation?.description,
+        ]
+          .filter(Boolean)
+          .join(' ');
+        if (/perminute/i.test(text) && !/perday|daily|limit:\s*0/i.test(text)) {
+          return false;
+        }
+        return QUOTA_EXHAUSTION_VIOLATION_PATTERN.test(text) || /quota/i.test(text);
+      });
+
+      if (hasQuotaExhaustionViolation) {
+        return true;
+      }
+    }
+  }
+
+  return false;
 }
 
 function extractInlineAudioPart(payload) {
@@ -257,11 +356,10 @@ function createGeminiTtsProvider(config, options = {}) {
       }
 
       const upstreamStatus = String(errorPayload?.error?.status || '');
-      const retryAfterMs = parseRetryDelayMs(errorPayload);
+      const retryAfterMs = parseExplicitRetryDelayMs(response, errorPayload);
       const isLongQuotaExhaustion =
         response.status === 429 &&
-        retryAfterMs !== null &&
-        retryAfterMs > MAX_RETRYABLE_DELAY_MS;
+        isQuotaExhaustedResponse(errorPayload, retryAfterMs);
       const canRetry =
         attempt < maxRetries &&
         (response.status === 503 ||

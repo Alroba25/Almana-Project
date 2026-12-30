@@ -1174,4 +1174,189 @@ describe('Feature 2 & Critical Requirement — Automatic AI TTS & Language-Synch
     expect(sentText).not.toContain('اقرأ إرشادات');
     expect(sentText).not.toContain('Read the following');
   });
+
+  it('persists sanitized AUDIO_QUOTA_EXHAUSTED metadata without leaking provider names and distinguishes temporary 429/503 errors', async () => {
+    const cloudinaryClient = createMockCloudinaryClient();
+    const config = createTestConfig({
+      GEMINI_TTS_API_KEY: 'tts-quota-secret-key',
+      GEMINI_TTS_MODEL: 'gemini-3.8-flash-tts',
+    });
+
+    // Case 1: Quota exhaustion WITHOUT explicit retryDelay -> AUDIO_QUOTA_EXHAUSTED + retryAfter: null
+    const quotaNoResetFetch = vi.fn(async () => ({
+      ok: false,
+      status: 429,
+      async json() {
+        return {
+          error: {
+            code: 429,
+            status: 'RESOURCE_EXHAUSTED',
+            message: 'You exceeded your current quota, please check your plan and billing details.',
+            details: [
+              {
+                '@type': 'type.googleapis.com/google.rpc.QuotaFailure',
+                violations: [{ quotaId: 'GenerateRequestsPerDayPerProjectPerModel-FreeTier' }],
+              },
+            ],
+          },
+        };
+      },
+    }));
+
+    const session1 = await createAuthedSession({
+      config,
+      extraDeps: {
+        cloudinaryClient,
+        ttsFetchImpl: quotaNoResetFetch,
+        ttsMaxRetries: 2,
+        ttsFallbackModels: [],
+      },
+    });
+
+    const med1Res = await request(session1.app)
+      .post('/api/v1/admin/medicines')
+      .set('Cookie', session1.cookieHeader)
+      .send({
+        name: 'Ibuprofen 400mg',
+        genericName: 'Ibuprofen',
+        usageInstructions: 'Take 1 tablet after food.',
+        sourceLanguage: 'en',
+        supportedLanguages: ['en'],
+      });
+
+    expect(med1Res.status).toBe(201);
+    const meta1 = med1Res.body.data.medicine.audioMeta.en;
+    expect(meta1.status).toBe('failed');
+    expect(meta1.errorCode).toBe('AUDIO_QUOTA_EXHAUSTED');
+    expect(meta1.retryAfter).toBeNull();
+    expect(quotaNoResetFetch).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(med1Res.body)).not.toMatch(/gemini|google|RESOURCE_EXHAUSTED|tts-quota-secret-key/i);
+
+    // Public response must never expose internal audio errorCode or retryAfter
+    const pubRes = await request(session1.app).get(
+      `/api/v1/public/medicines/${med1Res.body.data.medicine.qrCode.token}?lang=en`,
+    );
+    expect(pubRes.status).toBe(200);
+    expect(pubRes.body.data.audioStatus).toBe('failed');
+    expect(pubRes.body.data.errorCode).toBeUndefined();
+    expect(pubRes.body.data.retryAfter).toBeUndefined();
+
+    // Case 2: Quota exhaustion WITH explicit RetryInfo retryDelay -> preserves accurate retryAfter timestamp
+    const quotaWithResetFetch = vi.fn(async () => ({
+      ok: false,
+      status: 429,
+      async json() {
+        return {
+          error: {
+            code: 429,
+            status: 'RESOURCE_EXHAUSTED',
+            message: 'Daily quota reached',
+            details: [{ retryDelay: '14400s' }],
+          },
+        };
+      },
+    }));
+
+    const session2 = await createAuthedSession({
+      config,
+      extraDeps: {
+        cloudinaryClient,
+        ttsFetchImpl: quotaWithResetFetch,
+        ttsMaxRetries: 0,
+        ttsFallbackModels: [],
+      },
+    });
+
+    const med2Res = await request(session2.app)
+      .post('/api/v1/admin/medicines')
+      .set('Cookie', session2.cookieHeader)
+      .send({
+        name: 'Cetirizine 10mg',
+        genericName: 'Cetirizine',
+        usageInstructions: 'Take 1 tablet at bedtime.',
+        sourceLanguage: 'en',
+        supportedLanguages: ['en'],
+      });
+
+    const meta2 = med2Res.body.data.medicine.audioMeta.en;
+    expect(meta2.status).toBe('failed');
+    expect(meta2.errorCode).toBe('AUDIO_QUOTA_EXHAUSTED');
+    expect(meta2.retryAfter).toBeTruthy();
+    const diffHours = (Date.parse(meta2.retryAfter) - Date.now()) / 3_600_000;
+    expect(diffHours).toBeGreaterThan(3.9);
+    expect(diffHours).toBeLessThan(4.1);
+
+    // Case 3: Short temporary 429 burst -> AUDIO_RATE_LIMITED (NOT AUDIO_QUOTA_EXHAUSTED)
+    const burst429Fetch = vi.fn(async () => ({
+      ok: false,
+      status: 429,
+      async json() {
+        return {
+          error: {
+            code: 429,
+            status: 'RESOURCE_EXHAUSTED',
+            message: 'Too many requests per minute',
+            details: [{ retryDelay: '2s' }],
+          },
+        };
+      },
+    }));
+
+    const session3 = await createAuthedSession({
+      config,
+      extraDeps: {
+        cloudinaryClient,
+        ttsFetchImpl: burst429Fetch,
+        ttsMaxRetries: 0,
+        ttsFallbackModels: [],
+      },
+    });
+
+    const med3Res = await request(session3.app)
+      .post('/api/v1/admin/medicines')
+      .set('Cookie', session3.cookieHeader)
+      .send({
+        name: 'Omeprazole 20mg',
+        genericName: 'Omeprazole',
+        usageInstructions: 'Take 1 capsule before breakfast.',
+        sourceLanguage: 'en',
+        supportedLanguages: ['en'],
+      });
+
+    expect(med3Res.body.data.medicine.audioMeta.en.errorCode).toBe('AUDIO_RATE_LIMITED');
+
+    // Case 4: Temporary 503 overload -> AUDIO_SERVICE_UNAVAILABLE
+    const overload503Fetch = vi.fn(async () => ({
+      ok: false,
+      status: 503,
+      async json() {
+        return {
+          error: { code: 503, status: 'UNAVAILABLE', message: 'Service temporarily overloaded' },
+        };
+      },
+    }));
+
+    const session4 = await createAuthedSession({
+      config,
+      extraDeps: {
+        cloudinaryClient,
+        ttsFetchImpl: overload503Fetch,
+        ttsMaxRetries: 0,
+        ttsFallbackModels: [],
+      },
+    });
+
+    const med4Res = await request(session4.app)
+      .post('/api/v1/admin/medicines')
+      .set('Cookie', session4.cookieHeader)
+      .send({
+        name: 'Loratadine 10mg',
+        genericName: 'Loratadine',
+        usageInstructions: 'Take 1 tablet once daily.',
+        sourceLanguage: 'en',
+        supportedLanguages: ['en'],
+      });
+
+    expect(med4Res.body.data.medicine.audioMeta.en.errorCode).toBe('AUDIO_SERVICE_UNAVAILABLE');
+  });
 });

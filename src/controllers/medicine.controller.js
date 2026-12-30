@@ -439,6 +439,8 @@ function createMedicineController(config, deps = {}) {
             generatedAt: currentMeta?.generatedAt ?? null,
             contentHash: currentMeta?.contentHash ?? null,
             status: 'outdated',
+            errorCode: null,
+            retryAfter: null,
           };
           existing.audioFiles[lang] = null;
         }
@@ -485,6 +487,8 @@ function createMedicineController(config, deps = {}) {
             generatedAt: updatedMeta?.generatedAt ?? null,
             contentHash: updatedMeta?.contentHash ?? null,
             status: 'generating',
+            errorCode: null,
+            retryAfter: null,
           };
           langsToGenerate.push(lang);
         }
@@ -695,6 +699,8 @@ function createMedicineController(config, deps = {}) {
         generatedAt: currentMeta?.generatedAt ?? null,
         contentHash: currentMeta?.contentHash ?? null,
         status: 'generating',
+        errorCode: null,
+        retryAfter: null,
       };
       const saved = await medicine.save();
 

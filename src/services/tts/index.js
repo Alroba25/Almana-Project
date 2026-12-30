@@ -35,6 +35,24 @@ function resolveTtsProvider(config, deps = {}) {
   ]);
 }
 
+function mapTtsReasonToPublicErrorCode(reasonCode) {
+  switch (reasonCode) {
+    case 'TTS_QUOTA_EXHAUSTED':
+      return 'AUDIO_QUOTA_EXHAUSTED';
+    case 'TTS_RATE_LIMITED':
+      return 'AUDIO_RATE_LIMITED';
+    case 'TTS_OVERLOADED':
+    case 'TTS_TIMEOUT':
+    case 'TTS_PROVIDER_ERROR':
+      return 'AUDIO_SERVICE_UNAVAILABLE';
+    case 'TTS_NOT_CONFIGURED':
+    case 'TTS_INVALID_API_KEY':
+      return 'AUDIO_NOT_CONFIGURED';
+    default:
+      return 'AUDIO_GENERATION_FAILED';
+  }
+}
+
 function createEmptyAudioMetaEntry(language) {
   return {
     url: null,
@@ -43,6 +61,8 @@ function createEmptyAudioMetaEntry(language) {
     generatedAt: null,
     contentHash: null,
     status: 'not_generated',
+    errorCode: null,
+    retryAfter: null,
   };
 }
 
@@ -178,6 +198,8 @@ function createMedicineAudioLifecycleService({
       generatedAt: existingMeta?.generatedAt ?? null,
       contentHash: existingMeta?.contentHash ?? null,
       status: 'generating',
+      errorCode: null,
+      retryAfter: null,
     };
     await medicine.save();
 
@@ -250,6 +272,8 @@ function createMedicineAudioLifecycleService({
         generatedAt: new Date(),
         contentHash,
         status: 'ready',
+        errorCode: null,
+        retryAfter: null,
       };
 
       await freshMedicine.save();
@@ -308,6 +332,13 @@ function createMedicineAudioLifecycleService({
             : null;
       const upstreamStatus =
         error instanceof TtsProviderError ? error.upstreamStatus : null;
+      const publicErrorCode = mapTtsReasonToPublicErrorCode(reasonCode);
+      const retryAfter =
+        error instanceof TtsProviderError &&
+        Number.isFinite(error.retryAfterMs) &&
+        error.retryAfterMs > 0
+          ? new Date(Date.now() + error.retryAfterMs)
+          : null;
 
       logger?.warn?.(
         {
@@ -316,13 +347,15 @@ function createMedicineAudioLifecycleService({
           language,
           stage: failureStage,
           reasonCode,
+          publicErrorCode,
           httpStatus,
           upstreamStatus,
+          retryAfter: retryAfter ? retryAfter.toISOString() : null,
         },
         'Automatic audio generation failed; approved text preserved',
       );
 
-      // Preserve approved text and mark audio status as failed
+      // Preserve approved text and mark audio status as failed with sanitized error metadata
       const latest = await MedicineModel.findById(medicineId).exec();
       if (latest) {
         ensureAudioMetaContainer(latest);
@@ -334,6 +367,8 @@ function createMedicineAudioLifecycleService({
           generatedAt: currentMeta?.generatedAt ?? null,
           contentHash: currentMeta?.contentHash ?? null,
           status: 'failed',
+          errorCode: publicErrorCode,
+          retryAfter,
         };
         if (latest.audioFiles && typeof latest.audioFiles === 'object') {
           latest.audioFiles[language] = null;
@@ -341,7 +376,13 @@ function createMedicineAudioLifecycleService({
         await latest.save();
       }
 
-      return { status: 'failed', stage: failureStage, reasonCode };
+      return {
+        status: 'failed',
+        stage: failureStage,
+        reasonCode,
+        errorCode: publicErrorCode,
+        retryAfter: retryAfter ? retryAfter.toISOString() : null,
+      };
     }
   }
 

@@ -38,7 +38,7 @@ function createApp(options = {}) {
           frameAncestors: ["'none'"],
         },
       },
-      crossOriginResourcePolicy: { policy: 'same-site' },
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
       referrerPolicy: { policy: 'no-referrer' },
       hsts:
         config.NODE_ENV === 'production'

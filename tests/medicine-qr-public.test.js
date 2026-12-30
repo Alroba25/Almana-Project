@@ -1,6 +1,7 @@
 const request = require('supertest');
 const { createApp } = require('../src/app');
 const { ADMIN_AUTH_COOKIE_NAME } = require('../src/config/cookies');
+const { getEnv, parseEnv } = require('../src/config/env');
 const { hashPassword } = require('../src/utils/password');
 const { createInMemoryDeps } = require('./helpers/in-memory-models');
 
@@ -213,5 +214,111 @@ describe('Medicine CRUD, 4-Language Content, Audio URLs & QR Public Resolution',
         audioFiles: { en: 'javascript:alert(1)' },
       });
     expect(unsafeAudio.status).toBe(400);
+  });
+
+  it('serves public medicine reliably to mobile Safari cross-origin clients and server-to-server proxy requests without admin cookies', async () => {
+    const deps = createInMemoryDeps();
+    const passwordHash = await hashPassword(ADMIN_PASSWORD);
+    deps.AdminModel.seed({
+      name: 'Hospital Admin',
+      email: ADMIN_EMAIL,
+      passwordHash,
+      isActive: true,
+    });
+
+    const base = getEnv();
+    const prodLikeConfig = parseEnv({
+      NODE_ENV: 'test',
+      PORT: String(base.PORT),
+      API_PREFIX: base.API_PREFIX,
+      CLIENT_URL: 'https://almana-project.vercel.app',
+      PUBLIC_APP_URL: 'https://almana-project.vercel.app',
+      MONGODB_URI: base.MONGODB_URI,
+      JWT_ACCESS_SECRET: base.JWT_ACCESS_SECRET,
+      LOG_LEVEL: 'silent',
+    });
+
+    const app = createApp({
+      config: prodLikeConfig,
+      deps,
+      authRateLimits: { loginMax: 20 },
+    });
+
+    const loginRes = await request(app)
+      .post('/api/v1/admin/auth/login')
+      .set('Origin', 'https://almana-project.vercel.app')
+      .send({ email: ADMIN_EMAIL, password: ADMIN_PASSWORD });
+    const rawCookie = (loginRes.headers['set-cookie'] || []).find((c) =>
+      c.startsWith(`${ADMIN_AUTH_COOKIE_NAME}=`),
+    );
+    const cookieHeader = rawCookie.split(';')[0];
+
+    const createRes = await request(app)
+      .post('/api/v1/admin/medicines')
+      .set('Cookie', cookieHeader)
+      .set('Origin', 'https://almana-project.vercel.app')
+      .send({
+        name: 'Augmentin 1g',
+        genericName: 'Amoxicillin / Clavulanic Acid',
+        description: 'Broad-spectrum antibiotic.',
+        usageInstructions: 'Take 1 tablet every 12 hours with food.',
+        translations: {
+          en: {
+            name: 'Augmentin 1g',
+            description: 'Broad-spectrum antibiotic.',
+            usageInstructions: 'Take 1 tablet every 12 hours with food.',
+          },
+          ar: {
+            name: 'أوجمنتين 1 جم',
+            description: 'مضاد حيوي واسع الطيف.',
+            usageInstructions: 'تناول قرصاً واحداً كل 12 ساعة مع الطعام.',
+          },
+        },
+      });
+    expect(createRes.status).toBe(201);
+    const token = createRes.body.data.medicine.qrCode.token;
+    expect(createRes.body.data.medicine.qrCode.url).toBe(
+      `https://almana-project.vercel.app/medicine/${token}`,
+    );
+
+    const mobileSafariUa =
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
+
+    // 1. Mobile Safari cross-origin GET without any auth cookies
+    const mobileRes = await request(app)
+      .get(`/api/v1/public/medicines/${token}?lang=ar`)
+      .set('Origin', 'https://almana-project.vercel.app')
+      .set('User-Agent', mobileSafariUa);
+
+    expect(mobileRes.status).toBe(200);
+    expect(mobileRes.headers['access-control-allow-origin']).toBe(
+      'https://almana-project.vercel.app',
+    );
+    expect(mobileRes.headers['cross-origin-resource-policy']).toBe('cross-origin');
+    expect(mobileRes.headers['cache-control']).toBe(
+      'no-store, no-cache, must-revalidate',
+    );
+    expect(String(mobileRes.headers.vary || '')).toContain('Origin');
+    expect(mobileRes.body.data.language).toBe('ar');
+    expect(mobileRes.body.data.medicine.name).toBe('أوجمنتين 1 جم');
+
+    // 2. Server-to-server Next.js proxy GET (no Origin header, no Cookie header)
+    const proxyRes = await request(app)
+      .get(`/api/v1/public/medicines/${token}?lang=en`)
+      .set('Accept', 'application/json');
+
+    expect(proxyRes.status).toBe(200);
+    expect(proxyRes.headers['cross-origin-resource-policy']).toBe('cross-origin');
+    expect(proxyRes.body.data.language).toBe('en');
+    expect(proxyRes.body.data.medicine.name).toBe('Augmentin 1g');
+
+    // 3. Invalid QR token returns 400 and unknown QR token returns 404 without requiring auth
+    const invalidTokenRes = await request(app).get('/api/v1/public/medicines/bad');
+    expect(invalidTokenRes.status).toBe(400);
+
+    const missingTokenRes = await request(app).get(
+      '/api/v1/public/medicines/NonExistentToken12345',
+    );
+    expect(missingTokenRes.status).toBe(404);
   });
 });
