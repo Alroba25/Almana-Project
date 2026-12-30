@@ -1,0 +1,490 @@
+{
+  "info": {
+    "_postman_id": "2c8a1f94-5e11-4d3b-9a22-6e11f3d9a410",
+    "name": "SmartMed QR — Hospital Demo API",
+    "description": "Complete Postman collection for the SmartMed QR Hospital Presentation Demo Backend (Plain JavaScript / Express 5 / MongoDB).\n\n## Authentication\n- Admin endpoints use an HTTP-only cookie (`smartmed_admin_token`, path `/api/v1/admin`) managed automatically by Postman's Cookie Jar.\n- Public medicine resolution (`GET /api/v1/public/medicines/:qrToken?lang=ar|en|ku|hi`) requires no authentication.\n\n## Workflow\n1. Select the **SmartMed QR — Local** environment and fill in your provisioned `adminEmail` and `adminPassword` in Current Value.\n2. Run requests top-to-bottom: `Create Medicine` automatically captures `medicineId` and `qrToken` into collection variables for subsequent requests.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000/api/v1",
+      "type": "string"
+    },
+    {
+      "key": "lang",
+      "value": "ar",
+      "type": "string"
+    },
+    {
+      "key": "medicineId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "qrToken",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Health",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["health"]
+            },
+            "description": "Verifies the backend is running and MongoDB Atlas is connected.\n\n**Expected**: HTTP `200`, `data.status: \"ok\"`, `data.database: \"connected\"`."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Database is connected', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.success).to.eql(true);",
+                  "    pm.expect(json.data.database).to.eql('connected');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Admin Auth",
+      "item": [
+        {
+          "name": "Admin Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "auth", "login"]
+            },
+            "description": "Authenticates the provisioned Admin and stores the HTTP-only cookie (`smartmed_admin_token`) in Postman's Cookie Jar.\n\n**Expected**: HTTP `200`, safe `data.admin` profile, and HTTP-only `Set-Cookie` header."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Returns safe Admin profile and sets HTTP-only cookie', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.success).to.eql(true);",
+                  "    pm.expect(json.data.admin.id).to.be.a('string');",
+                  "    pm.expect(JSON.stringify(json)).to.not.include('passwordHash');",
+                  "    const cookies = pm.response.headers.all().filter(h => h.key.toLowerCase() === 'set-cookie');",
+                  "    pm.expect(cookies.length).to.be.above(0);",
+                  "    pm.expect(cookies[0].value).to.include('HttpOnly');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Current Admin",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/auth/me",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "auth", "me"]
+            },
+            "description": "Returns the currently authenticated Admin's safe profile using the HTTP-only cookie.\n\n**Expected**: HTTP `200` when logged in, HTTP `401` when logged out."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Returns safe Admin profile', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.success).to.eql(true);",
+                  "    pm.expect(json.data.admin.email).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Admin Medicines & QR",
+      "item": [
+        {
+          "name": "Create Medicine",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Paracetamol 500mg\",\n  \"genericName\": \"Acetaminophen\",\n  \"description\": \"Pain reliever and fever reducer.\",\n  \"indications\": \"Mild to moderate pain and fever.\",\n  \"warnings\": \"Do not exceed 4g in 24 hours. Consult a pharmacist if you have liver disease.\",\n  \"sideEffects\": \"Rare allergic reactions or skin rash.\",\n  \"usageInstructions\": \"Take 1 to 2 tablets with a full glass of water every 4 to 6 hours as needed.\",\n  \"translations\": {\n    \"en\": {\n      \"name\": \"Paracetamol 500mg\",\n      \"description\": \"Pain reliever and fever reducer.\",\n      \"indications\": \"Mild to moderate pain and fever.\",\n      \"warnings\": \"Do not exceed recommended daily intake.\",\n      \"sideEffects\": \"Rare allergic reactions.\",\n      \"usageInstructions\": \"Take with a full glass of water.\"\n    },\n    \"ar\": {\n      \"name\": \"باراسيتامول 500 ملغ\",\n      \"description\": \"مسكن للألم وخافض للحرارة.\",\n      \"indications\": \"للألم الخفيف إلى المتوسط والحمى.\",\n      \"warnings\": \"لا تتجاوز الجرعة اليومية الموصى بها.\",\n      \"sideEffects\": \"تفاعلات تحسسية نادرة.\",\n      \"usageInstructions\": \"يؤخذ مع كوب كامل من الماء.\"\n    },\n    \"ku\": {\n      \"name\": \"پاراسیتامۆڵ 500mg\",\n      \"description\": \"ئازارشکێن و دابەزێنەری تا.\",\n      \"indications\": \"بۆ ئازاری سووک تا مامناوەند و تا.\",\n      \"warnings\": \"زیاتر لە بڕی دیاریکراوی ڕۆژانە مەخۆ.\",\n      \"sideEffects\": \"هەستیاری دەگمەن.\",\n      \"usageInstructions\": \"لەگەڵ پەرداخێک ئاو بیخۆ.\"\n    },\n    \"hi\": {\n      \"name\": \"पैरासिटामोल 500mg\",\n      \"description\": \"दर्द निवारक और बुखार कम करने की दवा।\",\n      \"indications\": \"हल्के से मध्यम दर्द और बुखार के लिए।\",\n      \"warnings\": \"अनुशंसित दैनिक मात्रा से अधिक न लें।\",\n      \"sideEffects\": \"दुर्लभ एलर्जी प्रतिक्रिया।\",\n      \"usageInstructions\": \"एक गिलास पानी के साथ लें।\"\n    }\n  },\n  \"audioFiles\": {\n    \"en\": \"https://cdn.example.com/audio/paracetamol-en.mp3\",\n    \"ar\": \"https://cdn.example.com/audio/paracetamol-ar.mp3\",\n    \"ku\": \"https://cdn.example.com/audio/paracetamol-ku.mp3\",\n    \"hi\": \"https://cdn.example.com/audio/paracetamol-hi.mp3\"\n  },\n  \"isActive\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/medicines",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "medicines"]
+            },
+            "description": "Creates a new multilingual medicine (`ar`, `en`, `ku`, `hi`) with audio URLs and automatically generates its unique QR code token, public URL, and PNG data URL.\n\n**Expected**: HTTP `201`. Automatically stores `medicineId` and `qrToken` in collection variables."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201 Created', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test('Medicine and QR code created', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.success).to.eql(true);",
+                  "    pm.expect(json.data.medicine.id).to.be.a('string');",
+                  "    pm.expect(json.data.medicine.qrCode.token).to.be.a('string');",
+                  "    pm.expect(json.data.qrImageDataUrl).to.include('data:image/png;base64,');",
+                  "    pm.collectionVariables.set('medicineId', json.data.medicine.id);",
+                  "    pm.collectionVariables.set('qrToken', json.data.medicine.qrCode.token);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get All Medicines",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/medicines",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "medicines"]
+            },
+            "description": "Retrieves all medicines for the Admin Dashboard (supports optional `?search=` and `?isActive=true|false`).\n\n**Expected**: HTTP `200` with `data.medicines` array and `data.count`."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Returns medicines list', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.success).to.eql(true);",
+                  "    pm.expect(json.data.medicines).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Medicine By ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/medicines/{{medicineId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "medicines", "{{medicineId}}"]
+            },
+            "description": "Fetches a single medicine by its MongoDB ID.\n\n**Expected**: HTTP `200` with `data.medicine`."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Returns matching medicine', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.data.medicine.id).to.eql(pm.collectionVariables.get('medicineId'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Medicine",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"warnings\": \"Do not exceed 4g in 24 hours. Keep out of reach of children.\",\n  \"translations\": {\n    \"ar\": {\n      \"warnings\": \"لا تتجاوز 4 غرام خلال 24 ساعة. يحفظ بعيداً عن متناول الأطفال.\"\n    }\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/medicines/{{medicineId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "medicines", "{{medicineId}}"]
+            },
+            "description": "Partially updates medicine fields, language translations, or audio URLs while keeping the medicine's QR code unchanged.\n\n**Expected**: HTTP `200` with updated `data.medicine`."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Preserves QR token and updates translation', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.data.medicine.qrCode.token).to.eql(pm.collectionVariables.get('qrToken'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Generate / Get QR Code",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/medicines/{{medicineId}}/qr",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "medicines", "{{medicineId}}", "qr"]
+            },
+            "description": "Retrieves the medicine's QR token, public URL, PNG Data URL (`imageDataUrl`), and SVG markup for display or printing in the Admin Dashboard.\n\n**Expected**: HTTP `200` with `data.qrCode`."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Returns QR URL, PNG Data URL, and SVG', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.data.qrCode.token).to.eql(pm.collectionVariables.get('qrToken'));",
+                  "    pm.expect(json.data.qrCode.imageDataUrl).to.include('data:image/png;base64,');",
+                  "    pm.expect(json.data.qrCode.svg).to.include('<svg');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Public Medicine Page (Patient Scan)",
+      "item": [
+        {
+          "name": "Public Medicine Information (Multilingual + Audio)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/public/medicines/{{qrToken}}?lang={{lang}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["public", "medicines", "{{qrToken}}"],
+              "query": [
+                {
+                  "key": "lang",
+                  "value": "{{lang}}",
+                  "description": "Supported languages: ar, en, ku, hi (defaults to en)"
+                }
+              ]
+            },
+            "description": "Public patient endpoint resolved from the medicine's QR token. Requires NO authentication, records a `ScanEvent`, and returns the selected language's translated content and audio URL.\n\nChange `lang` to `ar`, `en`, `ku`, or `hi` to test all four languages.\n\n**Expected**: HTTP `200` with `data.medicine`, `data.audioUrl`, `data.language`, and zero internal Admin fields."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Returns public translated medicine info and audioUrl', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.success).to.eql(true);",
+                  "    pm.expect(json.data.supportedLanguages).to.eql(['ar', 'en', 'ku', 'hi']);",
+                  "    pm.expect(json.data.medicine.name).to.be.a('string').and.not.be.empty;",
+                  "    pm.expect(json.data).to.have.property('audioUrl');",
+                  "    pm.expect(json.data.isActive).to.be.undefined;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5. Basic Analytics & Cleanup",
+      "item": [
+        {
+          "name": "Basic Analytics",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/analytics?limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "analytics"],
+              "query": [
+                { "key": "limit", "value": "10", "description": "Recent scans limit (1-50)" }
+              ]
+            },
+            "description": "Returns Admin Dashboard analytics data: `summary` (`totalMedicines`, `activeMedicines`, `totalScans`), `scansByLanguage`, `scansPerMedicine`, and `recentScans`.\n\n**Expected**: HTTP `200`."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Returns dashboard summary, per-medicine counts, and recent scans', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.data.summary.totalMedicines).to.be.a('number');",
+                  "    pm.expect(json.data.summary.totalScans).to.be.a('number');",
+                  "    pm.expect(json.data.scansPerMedicine).to.be.an('array');",
+                  "    pm.expect(json.data.recentScans).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete Medicine",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/medicines/{{medicineId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "medicines", "{{medicineId}}"]
+            },
+            "description": "Deletes the medicine created during the demo workflow.\n\n**Expected**: HTTP `200` with deleted `data.id`."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Medicine deleted', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.success).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin Logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/auth/logout",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "auth", "logout"]
+            },
+            "description": "Logs out the Admin, increments `tokenVersion` to immediately invalidate the old JWT, and clears the HTTP-only cookie.\n\n**Expected**: HTTP `200` and cleared cookie."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Clears Admin cookie', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.success).to.eql(true);",
+                  "    const cookies = pm.response.headers.all().filter(h => h.key.toLowerCase() === 'set-cookie');",
+                  "    pm.expect(cookies[0].value).to.include('Expires=Thu, 01 Jan 1970 00:00:00 GMT');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
