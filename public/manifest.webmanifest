@@ -1,0 +1,26 @@
+{
+  "name": "Almana — Medicine Information Portal",
+  "short_name": "Almana",
+  "description": "Almana hospital pharmacy medicine information and QR guidance platform.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F7FAFA",
+  "theme_color": "#0F5466",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

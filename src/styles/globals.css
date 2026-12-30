@@ -1,0 +1,227 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  /* Almana Core Surfaces — clean white & cool neutral clinical canvas */
+  --background: #f7fafa;
+  --foreground: #0c2a32;
+  --card: #ffffff;
+  --card-foreground: #0c2a32;
+  --popover: #ffffff;
+  --popover-foreground: #0c2a32;
+
+  /* Almana Primary — extracted dark teal (#0F5466) */
+  --primary: #0f5466;
+  --primary-foreground: #ffffff;
+
+  /* Soft teal-tinted secondary & neutral surfaces */
+  --secondary: #eaf4f6;
+  --secondary-foreground: #0f5466;
+  --muted: #eff6f7;
+  --muted-foreground: #4b6770;
+
+  /* Almana Secondary — extracted turquoise accent (#08B3AB) */
+  --accent: #e6f8f7;
+  --accent-foreground: #0b6e69;
+
+  /* Semantic clinical danger */
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+
+  /* Subtle neutral-teal borders & crisp focus ring */
+  --border: #dce8eb;
+  --input: #c2d8dd;
+  --ring: #08b3ab;
+
+  /* Authoritative Almana Brand Palette Tokens */
+  --brand-primary: #0f5466;
+  --brand-primary-deep: #093946;
+  --brand-turquoise: #08b3ab;
+  --brand-turquoise-strong: #097d77;
+  --brand-turquoise-soft: #d4f4f2;
+
+  /* Semantic compatibility aliases mapped to Almana identity */
+  --brand-navy: #0f5466;
+  --brand-navy-subtle: #093946;
+  --brand-teal: #08b3ab;
+  --brand-teal-strong: #097d77;
+  --brand-teal-soft: #d4f4f2;
+
+  --chart-1: #0f5466;
+  --chart-2: #08b3ab;
+  --chart-3: #1b788c;
+  --chart-4: #2cc7bf;
+  --chart-5: #5e7e87;
+
+  /* Deep Almana teal sidebar tokens */
+  --sidebar: #093946;
+  --sidebar-foreground: #e4f2f4;
+  --sidebar-primary: #1bd4cb;
+  --sidebar-primary-foreground: #062027;
+  --sidebar-accent: #0f5466;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: rgba(255, 255, 255, 0.11);
+  --sidebar-ring: #1bd4cb;
+
+  --radius: 0.625rem;
+}
+
+.dark {
+  --background: #061a20;
+  --foreground: #edf6f7;
+  --card: #0b252e;
+  --card-foreground: #edf6f7;
+  --popover: #0b252e;
+  --popover-foreground: #edf6f7;
+
+  --primary: #1bd4cb;
+  --primary-foreground: #062027;
+
+  --secondary: #113440;
+  --secondary-foreground: #def0f3;
+  --muted: #0f2d37;
+  --muted-foreground: #91b2ba;
+
+  --accent: #0e3b3f;
+  --accent-foreground: #5eece5;
+
+  --destructive: #ef4444;
+  --destructive-foreground: #ffffff;
+
+  --border: #183d49;
+  --input: #214d5b;
+  --ring: #1bd4cb;
+
+  --brand-primary: #0f5466;
+  --brand-primary-deep: #093946;
+  --brand-turquoise: #1bd4cb;
+  --brand-turquoise-strong: #14b8b0;
+  --brand-turquoise-soft: #0e3b3f;
+
+  --brand-navy: #0f5466;
+  --brand-navy-subtle: #093946;
+  --brand-teal: #1bd4cb;
+  --brand-teal-strong: #14b8b0;
+  --brand-teal-soft: #0e3b3f;
+
+  --chart-1: #1bd4cb;
+  --chart-2: #38a3b8;
+  --chart-3: #66d9d3;
+  --chart-4: #0f7d8f;
+  --chart-5: #91b2ba;
+
+  --sidebar: #05161b;
+  --sidebar-foreground: #e4f2f4;
+  --sidebar-primary: #1bd4cb;
+  --sidebar-primary-foreground: #062027;
+  --sidebar-accent: #0e3541;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: rgba(255, 255, 255, 0.08);
+  --sidebar-ring: #1bd4cb;
+}
+
+@theme inline {
+  --font-sans: var(--font-inter), var(--font-arabic), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: var(--font-jakarta), var(--font-arabic), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-brand-primary: var(--brand-primary);
+  --color-brand-primary-deep: var(--brand-primary-deep);
+  --color-brand-turquoise: var(--brand-turquoise);
+  --color-brand-turquoise-strong: var(--brand-turquoise-strong);
+  --color-brand-turquoise-soft: var(--brand-turquoise-soft);
+
+  --color-brand-navy: var(--brand-navy);
+  --color-brand-navy-subtle: var(--brand-navy-subtle);
+  --color-brand-teal: var(--brand-teal);
+  --color-brand-teal-strong: var(--brand-teal-strong);
+  --color-brand-teal-soft: var(--brand-teal-soft);
+
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  --shadow-clinical: 0 1px 2px 0 rgba(15, 84, 102, 0.05), 0 1px 3px 0 rgba(15, 84, 102, 0.03);
+  --shadow-clinical-lg: 0 12px 30px -8px rgba(15, 84, 102, 0.10), 0 4px 12px -4px rgba(15, 84, 102, 0.05);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.015em;
+  }
+
+  button:not(:disabled),
+  a[href] {
+    cursor: pointer;
+  }
+}
+
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #0c2a32 !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-label-card {
+    box-shadow: none !important;
+    border: 1px solid #c2d8dd !important;
+    break-inside: avoid;
+    margin: 0 auto !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
