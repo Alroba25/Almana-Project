@@ -42,6 +42,7 @@ import { cn } from '@/lib/utils';
 import type { AdminMedicine } from '@/types/medicine';
 import { formatDateTime } from '@/utils/format';
 import {
+  useAudioGenerationNotifications,
   useDeleteMedicineMutation,
   useMedicineDetail,
   useRetryMedicineAudioMutation,
@@ -81,6 +82,8 @@ export function MedicineDetailView({ id }: MedicineDetailViewProps) {
   const medicineQuery = useMedicineDetail(id);
   const deleteMutation = useDeleteMedicineMutation();
   const retryAudioMutation = useRetryMedicineAudioMutation(id);
+
+  useAudioGenerationNotifications(medicineQuery.data);
 
   if (medicineQuery.isPending) {
     return <PageSkeleton />;

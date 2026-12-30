@@ -17,6 +17,7 @@ import {
   type MedicineFormValues,
 } from '@/schemas/medicine';
 import {
+  useAudioGenerationNotifications,
   useDeleteMedicineImageMutation,
   useMedicineDetail,
   useRetryMedicineAudioMutation,
@@ -38,6 +39,8 @@ export function MedicineEditView({ id }: MedicineEditViewProps) {
   const uploadImageMutation = useUploadMedicineImageMutation(id);
   const deleteImageMutation = useDeleteMedicineImageMutation(id);
   const retryAudioMutation = useRetryMedicineAudioMutation(id);
+
+  useAudioGenerationNotifications(medicineQuery.data);
 
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [retryingAudioLang, setRetryingAudioLang] =

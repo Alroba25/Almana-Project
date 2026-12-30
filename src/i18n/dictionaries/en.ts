@@ -458,7 +458,7 @@ export const enDictionary: AdminDictionary = {
     linkCopiedDesc: 'Ready to share or test on a mobile device.',
     linkCopyError: 'Unable to copy link to clipboard.',
     translatingLoading: 'Translating medicine content…',
-    translationCompleteTitle: 'Translations ready for medical review',
+    translationCompleteTitle: 'Translation completed successfully',
     translationCompleteDesc: 'Review dosages and warnings before approving each language.',
     translationPartialTitle: 'Some translations need attention',
     translationPartialDesc:
@@ -466,7 +466,7 @@ export const enDictionary: AdminDictionary = {
     translationUnavailableTitle: 'Automatic translation unavailable',
     translationUnavailableDesc:
       'Your original content was kept intact. You can enter translations manually.',
-    translationFailedTitle: 'Translation failed',
+    translationFailedTitle: 'Translation failed. Please try again.',
     translationFailedDesc: 'Could not translate the selected languages. Your content was preserved.',
     translationBusyTitle: 'Translation service is temporarily busy',
     translationBusyDesc:
@@ -489,7 +489,25 @@ export const enDictionary: AdminDictionary = {
     audioRetryStartedTitle: 'Audio generation restarted',
     audioRetryStartedDesc: (languageName) =>
       `Generating voice guidance for ${languageName}.`,
-    audioRetryError: 'Unable to restart audio generation right now. Please try again.',
+    audioGeneratingLoading: (languageName) =>
+      `Generating audio for ${languageName}…`,
+    audioGeneratedTitle: 'Audio generated successfully',
+    audioGeneratedDesc: (languageName) =>
+      `Spoken guidance for ${languageName} is now ready.`,
+    audioQuotaExhaustedDefault:
+      'Your available audio generation credits have been exhausted. Please try again in 10 hours.',
+    audioQuotaExhaustedWithWait: (waitDuration) =>
+      `Your available audio generation credits have been exhausted. Please try again in ${waitDuration}.`,
+    audioRateLimitedError:
+      'Too many audio generation requests right now. Please wait a moment and try again.',
+    audioServiceUnavailableError:
+      'Audio generation is temporarily unavailable. Please try again shortly.',
+    audioNetworkError:
+      'Connection error while generating audio. Please check your connection and try again.',
+    audioAuthError: 'Your session has expired. Please sign in again.',
+    audioValidationError:
+      'Approved medicine content is required before generating audio.',
+    audioRetryError: 'Unable to generate audio right now. Please try again.',
     feedbackStatusUpdatedTitle: 'Feedback updated',
     feedbackStatusUpdatedDesc: (statusLabel) =>
       `Feedback status changed to ${statusLabel}.`,

@@ -85,23 +85,35 @@ export const translationService = {
         timeout: 60_000,
       });
 
-      const data = response.data.data;
+      const data = response.data?.data;
+      const statusesMap = data?.statuses ?? {};
+      const translationsMap = data?.translations ?? {};
+      const warningsMap = data?.warnings ?? {};
+      const errorsMap = data?.errors ?? {};
       const results: Partial<Record<SupportedLanguage, LanguageTranslationOutcome>> = {};
 
       for (const lang of payload.targetLanguages) {
-        const status = data.statuses[lang];
-        const fields = data.translations[lang];
+        const status = statusesMap[lang];
+        const fields = translationsMap[lang];
 
         if (status === 'needs_review' && fields) {
           results[lang] = {
             status: 'needs_review',
-            fields,
-            numericWarning: Boolean(data.warnings[lang]?.numericDiscrepancy),
+            fields: {
+              name: typeof fields.name === 'string' ? fields.name : '',
+              description: typeof fields.description === 'string' ? fields.description : '',
+              indications: typeof fields.indications === 'string' ? fields.indications : '',
+              usageInstructions:
+                typeof fields.usageInstructions === 'string' ? fields.usageInstructions : '',
+              warnings: typeof fields.warnings === 'string' ? fields.warnings : '',
+              sideEffects: typeof fields.sideEffects === 'string' ? fields.sideEffects : '',
+            },
+            numericWarning: Boolean(warningsMap[lang]?.numericDiscrepancy),
           };
         } else {
           results[lang] = {
             status: 'failed',
-            reason: data.errors[lang] ?? 'TRANSLATION_FAILED',
+            reason: errorsMap[lang] ?? 'TRANSLATION_FAILED',
           };
         }
       }

@@ -445,6 +445,16 @@ export interface AdminDictionary {
     readonly imageRemoveError: string;
     readonly audioRetryStartedTitle: string;
     readonly audioRetryStartedDesc: (languageName: string) => string;
+    readonly audioGeneratingLoading: (languageName: string) => string;
+    readonly audioGeneratedTitle: string;
+    readonly audioGeneratedDesc: (languageName: string) => string;
+    readonly audioQuotaExhaustedDefault: string;
+    readonly audioQuotaExhaustedWithWait: (waitDuration: string) => string;
+    readonly audioRateLimitedError: string;
+    readonly audioServiceUnavailableError: string;
+    readonly audioNetworkError: string;
+    readonly audioAuthError: string;
+    readonly audioValidationError: string;
     readonly audioRetryError: string;
     readonly feedbackStatusUpdatedTitle: string;
     readonly feedbackStatusUpdatedDesc: (statusLabel: string) => string;

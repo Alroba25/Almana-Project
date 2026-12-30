@@ -1,5 +1,6 @@
 import { API_PREFIXES } from '@/constants/api';
 import type { SupportedLanguage } from '@/constants/languages';
+import { publicApiClient } from '@/lib/api-client';
 import type { ApiSuccessResponse } from '@/types/api';
 import type {
   PublicFeedbackSummary,
@@ -9,7 +10,7 @@ import type {
 import type { PublicMedicineResponseData } from '@/types/medicine';
 import { createScopedHttpClient } from './http';
 
-const client = createScopedHttpClient(API_PREFIXES.PUBLIC_MEDICINES);
+const client = createScopedHttpClient(API_PREFIXES.PUBLIC_MEDICINES, publicApiClient);
 
 export const publicMedicinesService = {
   basePath: API_PREFIXES.PUBLIC_MEDICINES,
@@ -20,8 +21,9 @@ export const publicMedicinesService = {
     lang: SupportedLanguage = 'en',
     signal?: AbortSignal
   ): Promise<PublicMedicineResponseData> {
+    const normalizedToken = qrToken.trim();
     const response = await client.get<ApiSuccessResponse<PublicMedicineResponseData>>(
-      `/${encodeURIComponent(qrToken)}`,
+      `/${encodeURIComponent(normalizedToken)}`,
       {
         params: { lang },
         signal,
@@ -34,9 +36,10 @@ export const publicMedicinesService = {
     qrToken: string,
     payload: SubmitPublicFeedbackPayload
   ): Promise<SubmitPublicFeedbackResponseData> {
+    const normalizedToken = qrToken.trim();
     const response = await client.post<
       ApiSuccessResponse<SubmitPublicFeedbackResponseData>
-    >(`/${encodeURIComponent(qrToken)}/feedback`, payload);
+    >(`/${encodeURIComponent(normalizedToken)}/feedback`, payload);
     return response.data;
   },
 
@@ -44,8 +47,9 @@ export const publicMedicinesService = {
     qrToken: string,
     signal?: AbortSignal
   ): Promise<PublicFeedbackSummary> {
+    const normalizedToken = qrToken.trim();
     const response = await client.get<ApiSuccessResponse<PublicFeedbackSummary>>(
-      `/${encodeURIComponent(qrToken)}/feedback/summary`,
+      `/${encodeURIComponent(normalizedToken)}/feedback/summary`,
       { signal }
     );
     return response.data;

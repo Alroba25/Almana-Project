@@ -8,6 +8,19 @@ export const API_TIMEOUT_MS =
   Number.isFinite(parsedTimeout) && parsedTimeout > 0 ? parsedTimeout : 15_000;
 
 /**
+ * Same-origin Next.js Route Handler base path used by public patient-facing
+ * requests so mobile browsers and QR scanner WebViews never depend on direct
+ * cross-site connections or third-party cookies to the Render backend.
+ */
+export const PUBLIC_PROXY_BASE_URL = '/api';
+
+/**
+ * Extended timeout for public patient requests to tolerate backend cold starts
+ * on hosted PaaS tiers while keeping normal responses fast.
+ */
+export const PUBLIC_API_TIMEOUT_MS = Math.max(API_TIMEOUT_MS, 45_000);
+
+/**
  * Confirmed backend API endpoint group prefixes for the Express + MongoDB API.
  * Concrete sub-routes and DTO schemas will be bound directly once backend
  * contracts are integrated.

@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
@@ -52,7 +52,6 @@ import type {
   TranslationReviewStatus,
 } from '@/lib/translation/types';
 import {
-  dismissToast,
   notifyError,
   notifyLoading,
   notifySuccess,
@@ -100,6 +99,8 @@ interface MedicineFormProps {
     reviewStatuses: Record<SupportedLanguage, TranslationReviewStatus>
   ) => void;
 }
+
+const TRANSLATION_TOAST_ID = 'medicine-translation-operation';
 
 const DEFAULT_REVIEW_STATUSES: Record<SupportedLanguage, TranslationReviewStatus> = {
   en: 'approved',
@@ -212,6 +213,7 @@ export function MedicineForm({
     useState<Record<SupportedLanguage, boolean>>(EMPTY_FLAGS);
   const [isTranslatingAny, setIsTranslatingAny] = useState(false);
   const [serviceUnavailable, setServiceUnavailable] = useState(false);
+  const inFlightTranslationRef = useRef(false);
 
   const activeReviewTab: SupportedLanguage | null =
     targetLanguages.length === 0
@@ -282,6 +284,10 @@ export function MedicineForm({
     requestedLanguages: SupportedLanguage[],
     options: { allowOverwriteManual: boolean }
   ) => {
+    if (inFlightTranslationRef.current) {
+      return;
+    }
+
     const values = form.getValues();
     const sourceFields = {
       name: values.name.trim(),
@@ -294,40 +300,44 @@ export function MedicineForm({
 
     const hasSourceText = Object.values(sourceFields).some((v) => v.length > 0);
     if (!hasSourceText) {
-      notifyWarning(t.medicineForm.validation.enterSourceBeforeTranslate);
+      notifyWarning(t.medicineForm.validation.enterSourceBeforeTranslate, undefined, {
+        id: TRANSLATION_TOAST_ID,
+      });
       return;
     }
 
     if (requestedLanguages.length === 0) {
-      notifyWarning(t.medicineForm.validation.selectTargetBeforeTranslate);
+      notifyWarning(t.medicineForm.validation.selectTargetBeforeTranslate, undefined, {
+        id: TRANSLATION_TOAST_ID,
+      });
       return;
     }
 
-    let skippedCount = 0;
-    const eligibleTargets = requestedLanguages.filter((lang) => {
-      if (lang === values.sourceLanguage) return false;
-      if (
-        !options.allowOverwriteManual &&
-        (manuallyEdited[lang] || reviewStatuses[lang] === 'approved')
-      ) {
-        skippedCount += 1;
-        return false;
-      }
-      return true;
-    });
+    const eligibleTargets = Array.from(
+      new Set(
+        requestedLanguages.filter((lang) => {
+          if (lang === values.sourceLanguage) return false;
+          if (
+            !options.allowOverwriteManual &&
+            (manuallyEdited[lang] || reviewStatuses[lang] === 'approved')
+          ) {
+            return false;
+          }
+          return true;
+        })
+      )
+    );
 
     if (eligibleTargets.length === 0) {
       notifyWarning(
         t.toasts.skippedEditedTitle,
-        t.medicineForm.validation.noPendingTargets
+        t.medicineForm.validation.noPendingTargets,
+        { id: TRANSLATION_TOAST_ID }
       );
       return;
     }
 
-    if (skippedCount > 0) {
-      notifyWarning(t.toasts.skippedEditedTitle, t.toasts.skippedEditedDesc);
-    }
-
+    inFlightTranslationRef.current = true;
     setServiceUnavailable(false);
     setIsTranslatingAny(true);
     setReviewStatuses((prev) => {
@@ -338,10 +348,14 @@ export function MedicineForm({
       return next;
     });
 
-    const loadingToastId = notifyLoading(t.toasts.translatingLoading);
+    notifyLoading(t.toasts.translatingLoading, undefined, {
+      id: TRANSLATION_TOAST_ID,
+    });
 
+    // Step 1: Execute the backend translation request independently of UI updates.
+    let response: Awaited<ReturnType<typeof translationService.translateMedicine>>;
     try {
-      const response = await translationService.translateMedicine({
+      response = await translationService.translateMedicine({
         sourceLanguage: values.sourceLanguage,
         targetLanguages: eligibleTargets,
         sourceContent: {
@@ -349,71 +363,7 @@ export function MedicineForm({
           genericName: values.genericName.trim(),
         },
       });
-
-      let successCount = 0;
-      let failureCount = 0;
-
-      setReviewStatuses((prev) => {
-        const next = { ...prev };
-        for (const lang of eligibleTargets) {
-          const outcome = response.results[lang];
-          if (outcome && outcome.status === 'needs_review') {
-            next[lang] = 'needs_review';
-            successCount += 1;
-          } else {
-            next[lang] = 'failed';
-            failureCount += 1;
-          }
-        }
-        return next;
-      });
-
-      setNumericWarnings((prev) => {
-        const next = { ...prev };
-        for (const lang of eligibleTargets) {
-          const outcome = response.results[lang];
-          if (outcome && outcome.status === 'needs_review') {
-            next[lang] = outcome.numericWarning;
-          }
-        }
-        return next;
-      });
-
-      for (const lang of eligibleTargets) {
-        const outcome = response.results[lang];
-        if (outcome && outcome.status === 'needs_review') {
-          form.setValue(`translations.${lang}`, {
-            name: outcome.fields.name,
-            description: outcome.fields.description,
-            indications: outcome.fields.indications,
-            usageInstructions: outcome.fields.usageInstructions,
-            warnings: outcome.fields.warnings,
-            sideEffects: outcome.fields.sideEffects,
-          });
-          setManuallyEdited((prev) => ({ ...prev, [lang]: false }));
-        }
-      }
-
-      dismissToast(loadingToastId);
-
-      if (successCount > 0 && failureCount === 0) {
-        notifySuccess(
-          t.toasts.translationCompleteTitle,
-          t.toasts.translationCompleteDesc
-        );
-      } else if (successCount > 0 && failureCount > 0) {
-        notifyWarning(
-          t.toasts.translationPartialTitle,
-          t.toasts.translationPartialDesc
-        );
-      } else {
-        notifyError(
-          `${t.toasts.translationFailedTitle}. ${t.toasts.translationFailedDesc}`
-        );
-      }
     } catch (error) {
-      dismissToast(loadingToastId);
-
       setReviewStatuses((prev) => {
         const next = { ...prev };
         for (const lang of eligibleTargets) {
@@ -430,7 +380,8 @@ export function MedicineForm({
           setServiceUnavailable(true);
           notifyWarning(
             t.toasts.translationUnavailableTitle,
-            t.toasts.translationUnavailableDesc
+            t.toasts.translationUnavailableDesc,
+            { id: TRANSLATION_TOAST_ID }
           );
         } else if (
           error.code === 'TRANSLATION_RATE_LIMITED' ||
@@ -438,24 +389,103 @@ export function MedicineForm({
         ) {
           notifyWarning(
             t.toasts.translationBusyTitle,
-            t.toasts.translationBusyDesc
+            t.toasts.translationBusyDesc,
+            { id: TRANSLATION_TOAST_ID }
           );
         } else if (error.code === 'TRANSLATION_TIMEOUT') {
-          notifyError(
-            `${t.toasts.translationTimeoutTitle}. ${t.toasts.translationTimeoutDesc}`
-          );
+          notifyError(t.toasts.translationTimeoutTitle, t.toasts.translationFailedTitle, {
+            id: TRANSLATION_TOAST_ID,
+            description: t.toasts.translationTimeoutDesc,
+          });
         } else {
-          notifyError(
-            `${t.toasts.translationFailedTitle}. ${t.toasts.translationFailedDesc}`
-          );
+          notifyError(t.toasts.translationFailedTitle, t.toasts.translationFailedTitle, {
+            id: TRANSLATION_TOAST_ID,
+            description: t.toasts.translationFailedDesc,
+          });
         }
       } else {
-        notifyError(
-          `${t.toasts.translationFailedTitle}. ${t.toasts.translationFailedDesc}`
-        );
+        notifyError(t.toasts.translationFailedTitle, t.toasts.translationFailedTitle, {
+          id: TRANSLATION_TOAST_ID,
+          description: t.toasts.translationFailedDesc,
+        });
+      }
+
+      inFlightTranslationRef.current = false;
+      setIsTranslatingAny(false);
+      return;
+    }
+
+    // Step 2: Compute exact outcomes synchronously before updating React state.
+    // Never derive outcome counts inside a deferred React state updater callback.
+    const nextStatusesByLang: Partial<Record<SupportedLanguage, TranslationReviewStatus>> = {};
+    const nextWarningsByLang: Partial<Record<SupportedLanguage, boolean>> = {};
+    const succeededLangs: SupportedLanguage[] = [];
+    const failedLangs: SupportedLanguage[] = [];
+
+    for (const lang of eligibleTargets) {
+      const outcome = response.results[lang];
+      if (outcome && outcome.status === 'needs_review') {
+        nextStatusesByLang[lang] = 'needs_review';
+        nextWarningsByLang[lang] = outcome.numericWarning;
+        succeededLangs.push(lang);
+      } else {
+        nextStatusesByLang[lang] = 'failed';
+        failedLangs.push(lang);
+      }
+    }
+
+    // Step 3: Apply UI/form updates safely without ever turning a confirmed
+    // backend translation success into a failure toast.
+    try {
+      setReviewStatuses((prev) => ({ ...prev, ...nextStatusesByLang }));
+      setNumericWarnings((prev) => ({ ...prev, ...nextWarningsByLang }));
+
+      for (const lang of succeededLangs) {
+        const outcome = response.results[lang];
+        if (outcome && outcome.status === 'needs_review') {
+          form.setValue(`translations.${lang}`, {
+            name: outcome.fields.name,
+            description: outcome.fields.description,
+            indications: outcome.fields.indications,
+            usageInstructions: outcome.fields.usageInstructions,
+            warnings: outcome.fields.warnings,
+            sideEffects: outcome.fields.sideEffects,
+          });
+        }
+      }
+
+      if (succeededLangs.length > 0) {
+        setManuallyEdited((prev) => {
+          const next = { ...prev };
+          for (const lang of succeededLangs) {
+            next[lang] = false;
+          }
+          return next;
+        });
       }
     } finally {
+      inFlightTranslationRef.current = false;
       setIsTranslatingAny(false);
+    }
+
+    // Step 4: Emit exactly one final toast replacing the loading toast.
+    if (succeededLangs.length > 0 && failedLangs.length === 0) {
+      notifySuccess(
+        t.toasts.translationCompleteTitle,
+        t.toasts.translationCompleteDesc,
+        { id: TRANSLATION_TOAST_ID }
+      );
+    } else if (succeededLangs.length > 0 && failedLangs.length > 0) {
+      notifyWarning(
+        t.toasts.translationPartialTitle,
+        t.toasts.translationPartialDesc,
+        { id: TRANSLATION_TOAST_ID }
+      );
+    } else {
+      notifyError(t.toasts.translationFailedTitle, t.toasts.translationFailedTitle, {
+        id: TRANSLATION_TOAST_ID,
+        description: t.toasts.translationFailedDesc,
+      });
     }
   };
 

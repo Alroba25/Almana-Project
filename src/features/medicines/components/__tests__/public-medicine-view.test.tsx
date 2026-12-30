@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PATIENT_UI_STRINGS, type SupportedLanguage } from '@/constants/languages';
+import { ApiError } from '@/lib/api-error';
 import { publicMedicinesService } from '@/services/public-medicines.service';
 import type { PublicMedicineResponseData } from '@/types/medicine';
 import { PublicMedicineView } from '../public-medicine-view';
@@ -318,5 +319,69 @@ describe('PublicMedicineView — Language-Synchronized Content & Audio', () => {
       'src',
       'https://res.cloudinary.com/demo/video/upload/v2/smartmed-qr/medicine-audio/med1_ar_regenerated.mp3'
     );
+  });
+
+  it('recovers from a transient network failure when the patient presses Try again', async () => {
+    let attempts = 0;
+    mockedGetByQrToken.mockImplementation(async (_token, lang) => {
+      attempts += 1;
+      if (attempts <= 3) {
+        throw new ApiError({
+          message: 'Unable to connect right now. Please check your connection and try again.',
+          status: null,
+          code: 'NETWORK_ERROR',
+          isNetworkError: true,
+        });
+      }
+      return makeLanguagePayload(lang ?? 'en');
+    });
+
+    const queryClient = new QueryClient({
+      defaultOptions: {
+        queries: {
+          retry: false,
+          retryDelay: 0,
+        },
+      },
+    });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <PublicMedicineView qrToken="qr-demo-token" initialLang="en" />
+      </QueryClientProvider>
+    );
+
+    // Wait for initial retries inside usePublicMedicine to settle into error state
+    await screen.findByRole(
+      'heading',
+      { name: PATIENT_UI_STRINGS.en.loadErrorTitle },
+      { timeout: 10_000 }
+    );
+    expect(
+      screen.getByText(PATIENT_UI_STRINGS.en.loadErrorDescription)
+    ).toBeInTheDocument();
+
+    const retryButton = screen.getByRole('button', { name: PATIENT_UI_STRINGS.en.retry });
+    fireEvent.click(retryButton);
+
+    await screen.findByRole('heading', { name: 'Paracetamol 500mg' });
+    expect(attempts).toBeGreaterThanOrEqual(4);
+  }, 15_000);
+
+  it('displays the not-found message without a retry button when the backend returns 404', async () => {
+    mockedGetByQrToken.mockRejectedValue(
+      new ApiError({
+        message: 'Medicine not found',
+        status: 404,
+        code: 'HTTP_404',
+      })
+    );
+
+    renderWithQueryClient(<PublicMedicineView qrToken="missing-token-123" initialLang="en" />);
+
+    await screen.findByRole('heading', { name: PATIENT_UI_STRINGS.en.notFoundTitle });
+    expect(
+      screen.queryByRole('button', { name: PATIENT_UI_STRINGS.en.retry })
+    ).toBeNull();
   });
 });

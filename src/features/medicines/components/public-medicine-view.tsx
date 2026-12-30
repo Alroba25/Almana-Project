@@ -182,10 +182,17 @@ export function PublicMedicineView({
                   type="button"
                   variant="outline"
                   size="sm"
+                  disabled={medicineQuery.isFetching}
                   onClick={() => void medicineQuery.refetch()}
                   className="mt-5"
                 >
-                  <RefreshCw className="size-3.5" aria-hidden="true" />
+                  <RefreshCw
+                    className={cn(
+                      'size-3.5',
+                      medicineQuery.isFetching && 'animate-spin'
+                    )}
+                    aria-hidden="true"
+                  />
                   <span>{strings.retry}</span>
                 </Button>
               )}

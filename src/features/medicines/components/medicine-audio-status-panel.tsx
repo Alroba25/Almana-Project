@@ -12,6 +12,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { LANGUAGE_META, type SupportedLanguage } from '@/constants/languages';
 import { useAdminLocale } from '@/context/admin-locale-context';
+import { resolveAudioMetaError } from '@/lib/audio-error';
 import { cn } from '@/lib/utils';
 import type {
   AudioGenerationStatus,
@@ -57,7 +58,7 @@ export function MedicineAudioStatusPanel({
   showPreviewPlayer = true,
   variant = 'card',
 }: MedicineAudioStatusPanelProps) {
-  const { dir, t } = useAdminLocale();
+  const { dir, locale, t } = useAdminLocale();
   const langName = t.languageNames[language];
   const langMeta = LANGUAGE_META[language];
 
@@ -65,6 +66,13 @@ export function MedicineAudioStatusPanel({
     audioMeta?.status ?? (fallbackAudioUrl ? 'ready' : 'not_generated');
   const playableUrl =
     status === 'ready' ? (audioMeta?.url ?? fallbackAudioUrl ?? null) : null;
+
+  const statusHint =
+    status === 'failed' &&
+    audioMeta?.errorCode &&
+    audioMeta.errorCode !== 'AUDIO_GENERATION_FAILED'
+      ? resolveAudioMetaError(audioMeta, t, locale).message
+      : t.medicineForm.audioStatusHint[status];
 
   const canRetry =
     Boolean(onRetry) &&
@@ -118,7 +126,7 @@ export function MedicineAudioStatusPanel({
               </Badge>
             </div>
             <p className="text-xs leading-relaxed text-muted-foreground">
-              {t.medicineForm.audioStatusHint[status]}
+              {statusHint}
             </p>
           </div>
         </div>

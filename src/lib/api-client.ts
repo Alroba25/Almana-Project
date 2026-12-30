@@ -1,5 +1,10 @@
 import axios from 'axios';
-import { API_BASE_URL, API_TIMEOUT_MS } from '@/constants/api';
+import {
+  API_BASE_URL,
+  API_TIMEOUT_MS,
+  PUBLIC_API_TIMEOUT_MS,
+  PUBLIC_PROXY_BASE_URL,
+} from '@/constants/api';
 import { ApiError, normalizeApiError } from './api-error';
 
 type UnauthorizedHandler = (error: ApiError) => void;
@@ -51,4 +56,24 @@ apiClient.interceptors.response.use(
 
     return Promise.reject(normalized);
   }
+);
+
+/**
+ * Dedicated credential-free, same-origin Axios instance for public patient-facing
+ * routes (`/api/public/...`). Never sends cookies, never triggers cross-site
+ * preflights or ITP cookie restrictions on mobile Safari / QR scanner WebViews,
+ * and never triggers Admin session expiration handlers.
+ */
+export const publicApiClient = axios.create({
+  baseURL: PUBLIC_PROXY_BASE_URL,
+  timeout: PUBLIC_API_TIMEOUT_MS,
+  withCredentials: false,
+  headers: {
+    Accept: 'application/json',
+  },
+});
+
+publicApiClient.interceptors.response.use(
+  (response) => response,
+  (error: unknown) => Promise.reject(normalizeApiError(error))
 );

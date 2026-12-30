@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { toast } from 'sonner';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AdminLocaleProvider } from '@/context/admin-locale-context';
 import {
@@ -7,6 +8,16 @@ import {
 } from '@/services/translation.service';
 import type { MedicineAudioFilesMap, MedicineAudioMetaMap } from '@/types/medicine';
 import { MedicineForm } from '../medicine-form';
+
+vi.mock('sonner', () => ({
+  toast: {
+    success: vi.fn(() => 'toast-id'),
+    error: vi.fn(() => 'toast-id'),
+    warning: vi.fn(() => 'toast-id'),
+    loading: vi.fn(() => 'toast-id'),
+    dismiss: vi.fn(),
+  },
+}));
 
 vi.mock('@/services/translation.service', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/services/translation.service')>();
@@ -65,6 +76,11 @@ const SAMPLE_AUDIO_META: MedicineAudioMetaMap = {
 describe('MedicineForm — Arabic RTL, Active Switch, Translation Statuses & Audio Panels', () => {
   beforeEach(() => {
     mockedTranslateMedicine.mockReset();
+    vi.mocked(toast.success).mockClear();
+    vi.mocked(toast.error).mockClear();
+    vi.mocked(toast.warning).mockClear();
+    vi.mocked(toast.loading).mockClear();
+    vi.mocked(toast.dismiss).mockClear();
   });
 
   it('renders Arabic RTL layout with properly separated Active toggle and RTL-aware Switch thumb', () => {
@@ -297,5 +313,212 @@ describe('MedicineForm — Arabic RTL, Active Switch, Translation Statuses & Aud
     expect(retryKuBtn).toBeTruthy();
     fireEvent.click(retryKuBtn as HTMLButtonElement);
     expect(onRetryAudio).toHaveBeenCalledWith('ku');
+  });
+
+  it('displays ONLY a success toast when translation succeeds in English and Arabic, never a failure toast, and prevents duplicate toasts', async () => {
+    const translatedArFields = {
+      name: 'باراسيتامول 500 ملغ',
+      description: 'مسكن للألم.',
+      indications: '',
+      usageInstructions: 'قرص كل 6 ساعات.',
+      warnings: '',
+      sideEffects: '',
+    };
+
+    let resolveDeferred: ((value: Awaited<ReturnType<typeof translationService.translateMedicine>>) => void) | null = null;
+    mockedTranslateMedicine.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveDeferred = resolve;
+        })
+    );
+
+    const { unmount } = render(
+      <AdminLocaleProvider initialLocale="en">
+        <MedicineForm
+          mode="create"
+          initialValues={{
+            sourceLanguage: 'en',
+            supportedLanguages: ['en', 'ar'],
+            name: 'Paracetamol 500mg',
+            genericName: 'Acetaminophen',
+            description: 'Pain reliever.',
+            indications: '',
+            usageInstructions: 'Take 1 tablet every 6 hours.',
+            warnings: '',
+            sideEffects: '',
+            isActive: true,
+            translations: {
+              en: {
+                name: 'Paracetamol 500mg',
+                description: 'Pain reliever.',
+                indications: '',
+                usageInstructions: 'Take 1 tablet every 6 hours.',
+                warnings: '',
+                sideEffects: '',
+              },
+              ar: {
+                name: '',
+                description: '',
+                indications: '',
+                usageInstructions: '',
+                warnings: '',
+                sideEffects: '',
+              },
+              ku: {
+                name: '',
+                description: '',
+                indications: '',
+                usageInstructions: '',
+                warnings: '',
+                sideEffects: '',
+              },
+              hi: {
+                name: '',
+                description: '',
+                indications: '',
+                usageInstructions: '',
+                warnings: '',
+                sideEffects: '',
+              },
+            },
+          }}
+          cancelHref="/medicines"
+          isSubmitting={false}
+          onSubmit={vi.fn()}
+        />
+      </AdminLocaleProvider>
+    );
+
+    const translateBtn = screen.getByRole('button', { name: /Translate Content/i });
+    // Rapid double click while in flight must only issue ONE translation request and ONE toast
+    fireEvent.click(translateBtn);
+    fireEvent.click(translateBtn);
+
+    expect(mockedTranslateMedicine).toHaveBeenCalledTimes(1);
+
+    resolveDeferred!({
+      results: {
+        ar: {
+          status: 'needs_review',
+          fields: translatedArFields,
+          numericWarning: false,
+        },
+      },
+    });
+
+    await waitFor(() => {
+      expect(vi.mocked(toast.success)).toHaveBeenCalledTimes(1);
+    });
+
+    expect(vi.mocked(toast.success)).toHaveBeenCalledWith(
+      'Translation completed successfully',
+      expect.objectContaining({ id: 'medicine-translation-operation' })
+    );
+    expect(vi.mocked(toast.error)).not.toHaveBeenCalled();
+    expect(vi.mocked(toast.warning)).not.toHaveBeenCalled();
+
+    unmount();
+
+    // Verify Arabic success & Arabic failure messages
+    vi.mocked(toast.success).mockClear();
+    vi.mocked(toast.error).mockClear();
+    mockedTranslateMedicine
+      .mockResolvedValueOnce({
+        results: {
+          en: {
+            status: 'needs_review',
+            fields: {
+              name: 'Paracetamol 500mg',
+              description: 'Pain reliever.',
+              indications: '',
+              usageInstructions: '1 tablet every 6 hours.',
+              warnings: '',
+              sideEffects: '',
+            },
+            numericWarning: false,
+          },
+        },
+      })
+      .mockRejectedValueOnce(
+        new TranslationClientError('TRANSLATION_FAILED', 'Failed', 502)
+      );
+
+    render(
+      <AdminLocaleProvider initialLocale="ar">
+        <MedicineForm
+          mode="create"
+          initialValues={{
+            sourceLanguage: 'ar',
+            supportedLanguages: ['ar', 'en'],
+            name: 'باراسيتامول 500 ملغ',
+            genericName: 'Acetaminophen',
+            description: 'مسكن للألم.',
+            indications: '',
+            usageInstructions: 'قرص كل 6 ساعات.',
+            warnings: '',
+            sideEffects: '',
+            isActive: true,
+            translations: {
+              ar: {
+                name: 'باراسيتامول 500 ملغ',
+                description: 'مسكن للألم.',
+                indications: '',
+                usageInstructions: 'قرص كل 6 ساعات.',
+                warnings: '',
+                sideEffects: '',
+              },
+              en: {
+                name: '',
+                description: '',
+                indications: '',
+                usageInstructions: '',
+                warnings: '',
+                sideEffects: '',
+              },
+              ku: {
+                name: '',
+                description: '',
+                indications: '',
+                usageInstructions: '',
+                warnings: '',
+                sideEffects: '',
+              },
+              hi: {
+                name: '',
+                description: '',
+                indications: '',
+                usageInstructions: '',
+                warnings: '',
+                sideEffects: '',
+              },
+            },
+          }}
+          cancelHref="/medicines"
+          isSubmitting={false}
+          onSubmit={vi.fn()}
+        />
+      </AdminLocaleProvider>
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /ترجمة المحتوى/ }));
+    await waitFor(() => {
+      expect(vi.mocked(toast.success)).toHaveBeenCalledWith(
+        'تمت الترجمة بنجاح',
+        expect.objectContaining({ id: 'medicine-translation-operation' })
+      );
+    });
+    expect(vi.mocked(toast.error)).not.toHaveBeenCalled();
+
+    // Now trigger an actual failure -> single Arabic error toast, no new success toast
+    vi.mocked(toast.success).mockClear();
+    fireEvent.click(screen.getByRole('button', { name: /ترجمة المحتوى/ }));
+    await waitFor(() => {
+      expect(vi.mocked(toast.error)).toHaveBeenCalledWith(
+        'فشلت عملية الترجمة، حاول مرة أخرى',
+        expect.objectContaining({ id: 'medicine-translation-operation' })
+      );
+    });
+    expect(vi.mocked(toast.success)).not.toHaveBeenCalled();
   });
 });

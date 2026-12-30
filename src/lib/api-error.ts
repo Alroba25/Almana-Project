@@ -12,6 +12,7 @@ const STATUS_MESSAGES: Readonly<Record<number, string>> = {
   500: 'Something went wrong on our side. Please try again shortly.',
   502: 'The service is temporarily unavailable. Please try again shortly.',
   503: 'The service is temporarily unavailable. Please try again shortly.',
+  504: 'The request took too long to respond. Please try again.',
 };
 
 interface ApiErrorInit extends Partial<ApiErrorShape> {

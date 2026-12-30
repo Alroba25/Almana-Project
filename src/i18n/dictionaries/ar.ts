@@ -457,7 +457,7 @@ export const arDictionary: AdminDictionary = {
     linkCopiedDesc: 'جاهز للمشاركة أو التجربة عبر الهاتف.',
     linkCopyError: 'تعذر نسخ الرابط إلى الحافظة.',
     translatingLoading: 'جارٍ ترجمة محتوى الدواء…',
-    translationCompleteTitle: 'الترجمات جاهزة للمراجعة الطبية',
+    translationCompleteTitle: 'تمت الترجمة بنجاح',
     translationCompleteDesc: 'راجع الجرعات والتحذيرات قبل اعتماد كل لغة.',
     translationPartialTitle: 'بعض الترجمات تحتاج انتباهاً',
     translationPartialDesc:
@@ -465,7 +465,7 @@ export const arDictionary: AdminDictionary = {
     translationUnavailableTitle: 'الترجمة التلقائية غير متاحة حالياً',
     translationUnavailableDesc:
       'تم الحفاظ على المحتوى الأصلي بالكامل. يمكنك إدخال الترجمات يدوياً.',
-    translationFailedTitle: 'فشلت الترجمة',
+    translationFailedTitle: 'فشلت عملية الترجمة، حاول مرة أخرى',
     translationFailedDesc: 'تعذر ترجمة اللغات المختارة، وتم الحفاظ على المحتوى المدخل.',
     translationBusyTitle: 'خدمة الترجمة مشغولة مؤقتاً',
     translationBusyDesc:
@@ -488,7 +488,25 @@ export const arDictionary: AdminDictionary = {
     audioRetryStartedTitle: 'بدأت إعادة توليد الصوت',
     audioRetryStartedDesc: (languageName) =>
       `جارٍ توليد التوجيه الصوتي باللغة ${languageName}.`,
-    audioRetryError: 'تعذر إعادة توليد الصوت حالياً. يرجى المحاولة مرة أخرى.',
+    audioGeneratingLoading: (languageName) =>
+      `جارٍ إنشاء الصوت باللغة ${languageName}…`,
+    audioGeneratedTitle: 'تم إنشاء الصوت بنجاح',
+    audioGeneratedDesc: (languageName) =>
+      `أصبح التوجيه الصوتي باللغة ${languageName} جاهزاً.`,
+    audioQuotaExhaustedDefault:
+      'رصيد إنشاء الصوت المتاح انتهى حاليًا. يمكنك المحاولة مرة أخرى بعد 10 ساعات.',
+    audioQuotaExhaustedWithWait: (waitDuration) =>
+      `رصيد إنشاء الصوت المتاح انتهى حاليًا. يمكنك المحاولة مرة أخرى بعد ${waitDuration}.`,
+    audioRateLimitedError:
+      'تم إرسال عدة طلبات لإنشاء الصوت مؤخراً. يرجى الانتظار قليلاً ثم المحاولة مرة أخرى.',
+    audioServiceUnavailableError:
+      'خدمة إنشاء الصوت غير متاحة مؤقتاً. يرجى المحاولة مرة أخرى بعد قليل.',
+    audioNetworkError:
+      'تعذر الاتصال أثناء إنشاء الصوت. يرجى التحقق من اتصال الإنترنت والمحاولة مرة أخرى.',
+    audioAuthError: 'انتهت صلاحية الجلسة. يرجى تسجيل الدخول مرة أخرى.',
+    audioValidationError:
+      'يجب توفر محتوى طبي معتمد لهذه اللغة قبل إنشاء الصوت.',
+    audioRetryError: 'تعذر إنشاء الصوت حالياً. يرجى المحاولة مرة أخرى.',
     feedbackStatusUpdatedTitle: 'تم تحديث حالة التقييم',
     feedbackStatusUpdatedDesc: (statusLabel) =>
       `تم تغيير حالة التقييم إلى «${statusLabel}».`,

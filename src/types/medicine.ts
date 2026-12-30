@@ -24,6 +24,13 @@ export type AudioGenerationStatus =
   | 'failed'
   | 'outdated';
 
+export type AudioGenerationErrorCode =
+  | 'AUDIO_QUOTA_EXHAUSTED'
+  | 'AUDIO_RATE_LIMITED'
+  | 'AUDIO_SERVICE_UNAVAILABLE'
+  | 'AUDIO_NOT_CONFIGURED'
+  | 'AUDIO_GENERATION_FAILED';
+
 export interface MedicineImage {
   readonly url: string;
   readonly publicId: string;
@@ -39,6 +46,8 @@ export interface MedicineAudioMetaEntry {
   readonly generatedAt: string | null;
   readonly contentHash: string | null;
   readonly status: AudioGenerationStatus;
+  readonly errorCode?: AudioGenerationErrorCode | null;
+  readonly retryAfter?: string | null;
 }
 
 export type MedicineAudioMetaMap = Record<SupportedLanguage, MedicineAudioMetaEntry>;
