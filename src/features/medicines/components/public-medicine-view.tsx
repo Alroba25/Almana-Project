@@ -27,6 +27,7 @@ import {
 } from '@/constants/languages';
 import { isApiError } from '@/lib/api-error';
 import { cn } from '@/lib/utils';
+import type { PublicMedicineResponseData } from '@/types/medicine';
 import { usePublicMedicine } from '../hooks/use-medicines';
 import { MedicineAudioPlayer } from './medicine-audio-player';
 import { PatientFeedbackSection } from './patient-feedback-section';
@@ -34,20 +35,26 @@ import { PatientFeedbackSection } from './patient-feedback-section';
 interface PublicMedicineViewProps {
   qrToken: string;
   initialLang?: string;
+  initialData?: PublicMedicineResponseData;
 }
 
 export function PublicMedicineView({
   qrToken,
   initialLang,
+  initialData,
 }: PublicMedicineViewProps) {
   const [selectedLang, setSelectedLang] = useState<SupportedLanguage>(
     isSupportedLanguage(initialLang) ? initialLang : DEFAULT_LANGUAGE
   );
   const [knownSupportedLanguages, setKnownSupportedLanguages] = useState<
     SupportedLanguage[] | null
-  >(null);
+  >(
+    initialData?.supportedLanguages && initialData.supportedLanguages.length > 0
+      ? initialData.supportedLanguages
+      : null
+  );
 
-  const medicineQuery = usePublicMedicine(qrToken, selectedLang);
+  const medicineQuery = usePublicMedicine(qrToken, selectedLang, initialData);
 
   const resolvedSupportedLanguages =
     medicineQuery.data?.supportedLanguages &&

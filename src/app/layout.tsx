@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import {
   IBM_Plex_Sans_Arabic,
   Inter,
@@ -14,6 +14,7 @@ import {
   getAdminDirection,
   isAdminLocale,
 } from '@/i18n';
+import { buildRootMetadata, ROOT_VIEWPORT } from '@/lib/seo';
 import '@/styles/globals.css';
 
 const inter = Inter({
@@ -41,22 +42,8 @@ const jetbrainsMono = JetBrains_Mono({
   display: 'swap',
 });
 
-export const metadata: Metadata = {
-  title: {
-    default: 'Almana — Medicine Information Portal',
-    template: '%s — Almana',
-  },
-  description:
-    'Almana hospital pharmacy QR-based medicine information and multilingual patient guidance platform.',
-  manifest: '/manifest.webmanifest',
-  icons: {
-    icon: [
-      { url: '/favicon.svg', type: 'image/svg+xml' },
-      { url: '/favicon-32x32.png', sizes: '32x32', type: 'image/png' },
-    ],
-    apple: [{ url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
-  },
-};
+export const metadata: Metadata = buildRootMetadata();
+export const viewport: Viewport = ROOT_VIEWPORT;
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const cookieStore = await cookies();

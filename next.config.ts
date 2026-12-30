@@ -24,6 +24,7 @@ const baseSecurityHeaders = [
 const adminNoStoreHeaders = [
   { key: 'Cache-Control', value: 'no-store, no-cache, must-revalidate, private' },
   { key: 'Pragma', value: 'no-cache' },
+  { key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive' },
 ];
 
 const nextConfig: NextConfig = {
@@ -56,6 +57,14 @@ const nextConfig: NextConfig = {
       {
         source: '/feedback',
         headers: adminNoStoreHeaders,
+      },
+      {
+        source: '/login',
+        headers: adminNoStoreHeaders,
+      },
+      {
+        source: '/api/:path*',
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }],
       },
     ];
   },

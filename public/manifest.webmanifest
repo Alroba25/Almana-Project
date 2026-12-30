@@ -1,12 +1,17 @@
 {
-  "name": "Almana — Medicine Information Portal",
-  "short_name": "Almana",
-  "description": "Almana hospital pharmacy medicine information and QR guidance platform.",
+  "name": "SmartMed QR — Almana Medicine Information Portal",
+  "short_name": "SmartMed QR",
+  "description": "Access clear, multilingual medicine instructions, warnings, and audio guidance instantly by scanning a QR code.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#F7FAFA",
-  "theme_color": "#0F5466",
+  "theme_color": "#094857",
   "icons": [
+    {
+      "src": "/favicon.ico",
+      "sizes": "16x16 32x32 48x48",
+      "type": "image/x-icon"
+    },
     {
       "src": "/icon-192.png",
       "sizes": "192x192",

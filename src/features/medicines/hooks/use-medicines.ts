@@ -26,6 +26,7 @@ import type {
   AudioGenerationStatus,
   CreateMedicinePayload,
   ListMedicinesParams,
+  PublicMedicineResponseData,
   UpdateMedicinePayload,
 } from '@/types/medicine';
 import { medicinesKeys } from '../query-keys';
@@ -351,13 +352,20 @@ export function useAudioGenerationNotifications(
 
 const PUBLIC_NON_RETRYABLE_STATUSES = new Set([400, 403, 404, 429]);
 
-export function usePublicMedicine(qrToken: string, language: SupportedLanguage) {
+export function usePublicMedicine(
+  qrToken: string,
+  language: SupportedLanguage,
+  initialData?: PublicMedicineResponseData
+) {
   const normalizedToken = qrToken.trim();
+  const matchingInitialData =
+    initialData && initialData.language === language ? initialData : undefined;
 
   return useQuery({
     queryKey: [...medicinesKeys.publicByToken(normalizedToken), language] as const,
     queryFn: ({ signal }) =>
       publicMedicinesService.getByQrToken(normalizedToken, language, signal),
+    initialData: matchingInitialData,
     enabled: Boolean(normalizedToken),
     networkMode: 'always',
     staleTime: 2 * 60_000,
