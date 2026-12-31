@@ -183,6 +183,17 @@ function createMedicineController(config, deps = {}) {
     deps.onAudioLifecycleCreated(audioLifecycle);
   }
 
+  function serializeAdminMedicine(doc) {
+    const serialized = toAdminMedicine(doc);
+    if (serialized.qrCode?.token) {
+      serialized.qrCode = {
+        ...serialized.qrCode,
+        url: buildPublicMedicineUrl(config.PUBLIC_APP_URL, serialized.qrCode.token),
+      };
+    }
+    return serialized;
+  }
+
   return {
     createMedicine: asyncHandler(async (req, res) => {
       const body = req.validated?.body ?? req.body;
@@ -265,7 +276,7 @@ function createMedicineController(config, deps = {}) {
         statusCode: 201,
         message: 'Medicine created successfully',
         data: {
-          medicine: toAdminMedicine(finalDoc),
+          medicine: serializeAdminMedicine(finalDoc),
           qrImageDataUrl,
         },
       });
@@ -288,7 +299,7 @@ function createMedicineController(config, deps = {}) {
         MedicineModel.find(filter).sort({ createdAt: -1 }),
       ).exec();
 
-      const medicines = docs.map(toAdminMedicine);
+      const medicines = docs.map(serializeAdminMedicine);
 
       sendSuccess(res, {
         message: 'Medicines retrieved successfully',
@@ -310,7 +321,7 @@ function createMedicineController(config, deps = {}) {
       sendSuccess(res, {
         message: 'Medicine retrieved successfully',
         data: {
-          medicine: toAdminMedicine(doc),
+          medicine: serializeAdminMedicine(doc),
         },
       });
     }),
@@ -505,7 +516,7 @@ function createMedicineController(config, deps = {}) {
       sendSuccess(res, {
         message: 'Medicine updated successfully',
         data: {
-          medicine: toAdminMedicine(finalDoc),
+          medicine: serializeAdminMedicine(finalDoc),
         },
       });
     }),
@@ -617,7 +628,7 @@ function createMedicineController(config, deps = {}) {
       sendSuccess(res, {
         message: 'Medicine image updated successfully',
         data: {
-          medicine: toAdminMedicine(saved),
+          medicine: serializeAdminMedicine(saved),
           image: normalizeMedicineImage(saved.image),
         },
       });
@@ -652,7 +663,7 @@ function createMedicineController(config, deps = {}) {
       sendSuccess(res, {
         message: 'Medicine image removed successfully',
         data: {
-          medicine: toAdminMedicine(saved),
+          medicine: serializeAdminMedicine(saved),
         },
       });
     }),
@@ -716,7 +727,7 @@ function createMedicineController(config, deps = {}) {
       sendSuccess(res, {
         message: 'Audio generation started',
         data: {
-          medicine: toAdminMedicine(finalDoc),
+          medicine: serializeAdminMedicine(finalDoc),
           language: lang,
         },
       });
@@ -730,19 +741,22 @@ function createMedicineController(config, deps = {}) {
         throw ApiError.notFound('Medicine not found');
       }
 
-      if (!medicine.qrCode?.token || !medicine.qrCode?.url) {
-        const token = generateQrToken();
+      const existingToken = medicine.qrCode?.token;
+      const token = existingToken || generateQrToken();
+      const resolvedQrUrl = buildPublicMedicineUrl(config.PUBLIC_APP_URL, token);
+
+      if (!existingToken || medicine.qrCode?.url !== resolvedQrUrl) {
         medicine.qrCode = {
           token,
-          url: buildPublicMedicineUrl(config.PUBLIC_APP_URL, token),
-          generatedAt: new Date(),
+          url: resolvedQrUrl,
+          generatedAt: medicine.qrCode?.generatedAt ?? new Date(),
         };
         await medicine.save();
       }
 
       const [imageDataUrl, svg] = await Promise.all([
-        generateQrImageDataUrl(medicine.qrCode.url),
-        generateQrSvg(medicine.qrCode.url),
+        generateQrImageDataUrl(resolvedQrUrl),
+        generateQrSvg(resolvedQrUrl),
       ]);
 
       const supportedLanguages = normalizeSupportedLanguages(
@@ -757,8 +771,8 @@ function createMedicineController(config, deps = {}) {
           medicineName: medicine.name,
           supportedLanguages,
           qrCode: {
-            token: medicine.qrCode.token,
-            url: medicine.qrCode.url,
+            token,
+            url: resolvedQrUrl,
             generatedAt: medicine.qrCode.generatedAt
               ? new Date(medicine.qrCode.generatedAt).toISOString()
               : null,

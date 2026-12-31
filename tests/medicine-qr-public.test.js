@@ -1,3 +1,5 @@
+const { PNG } = require('pngjs');
+const jsQR = require('jsqr');
 const request = require('supertest');
 const { createApp } = require('../src/app');
 const { ADMIN_AUTH_COOKIE_NAME } = require('../src/config/cookies');
@@ -231,8 +233,8 @@ describe('Medicine CRUD, 4-Language Content, Audio URLs & QR Public Resolution',
       NODE_ENV: 'test',
       PORT: String(base.PORT),
       API_PREFIX: base.API_PREFIX,
-      CLIENT_URL: 'https://almana-project.vercel.app',
-      PUBLIC_APP_URL: 'https://almana-project.vercel.app',
+      CLIENT_URL: 'https://almana-health.vercel.app',
+      PUBLIC_APP_URL: 'https://almana-health.vercel.app',
       MONGODB_URI: base.MONGODB_URI,
       JWT_ACCESS_SECRET: base.JWT_ACCESS_SECRET,
       LOG_LEVEL: 'silent',
@@ -246,7 +248,7 @@ describe('Medicine CRUD, 4-Language Content, Audio URLs & QR Public Resolution',
 
     const loginRes = await request(app)
       .post('/api/v1/admin/auth/login')
-      .set('Origin', 'https://almana-project.vercel.app')
+      .set('Origin', 'https://almana-health.vercel.app')
       .send({ email: ADMIN_EMAIL, password: ADMIN_PASSWORD });
     const rawCookie = (loginRes.headers['set-cookie'] || []).find((c) =>
       c.startsWith(`${ADMIN_AUTH_COOKIE_NAME}=`),
@@ -256,7 +258,7 @@ describe('Medicine CRUD, 4-Language Content, Audio URLs & QR Public Resolution',
     const createRes = await request(app)
       .post('/api/v1/admin/medicines')
       .set('Cookie', cookieHeader)
-      .set('Origin', 'https://almana-project.vercel.app')
+      .set('Origin', 'https://almana-health.vercel.app')
       .send({
         name: 'Augmentin 1g',
         genericName: 'Amoxicillin / Clavulanic Acid',
@@ -278,8 +280,36 @@ describe('Medicine CRUD, 4-Language Content, Audio URLs & QR Public Resolution',
     expect(createRes.status).toBe(201);
     const token = createRes.body.data.medicine.qrCode.token;
     expect(createRes.body.data.medicine.qrCode.url).toBe(
-      `https://almana-project.vercel.app/medicine/${token}`,
+      `https://almana-health.vercel.app/medicine/${token}`,
     );
+
+    // Simulate an existing medicine record stored with the old domain in MongoDB
+    const storedDoc = deps.MedicineModel._records.get(createRes.body.data.medicine.id);
+    storedDoc.qrCode.url = `https://almana-project.vercel.app/medicine/${token}`;
+
+    // Fetching QR code MUST preserve the same token and encode the new PUBLIC_APP_URL domain
+    const qrRes = await request(app)
+      .get(`/api/v1/admin/medicines/${createRes.body.data.medicine.id}/qr`)
+      .set('Cookie', cookieHeader)
+      .set('Origin', 'https://almana-health.vercel.app');
+    expect(qrRes.status).toBe(200);
+    expect(qrRes.body.data.qrCode.token).toBe(token);
+    expect(qrRes.body.data.qrCode.url).toBe(
+      `https://almana-health.vercel.app/medicine/${token}`,
+    );
+
+    // Decode the actual returned PNG QR image to prove scanning lands on the new domain
+    const pngBase64 = qrRes.body.data.qrCode.imageDataUrl.replace(
+      /^data:image\/png;base64,/,
+      '',
+    );
+    const parsedPng = PNG.sync.read(Buffer.from(pngBase64, 'base64'));
+    const decodedQr = jsQR(
+      new Uint8ClampedArray(parsedPng.data),
+      parsedPng.width,
+      parsedPng.height,
+    );
+    expect(decodedQr?.data).toBe(`https://almana-health.vercel.app/medicine/${token}`);
 
     const mobileSafariUa =
       'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
@@ -287,12 +317,12 @@ describe('Medicine CRUD, 4-Language Content, Audio URLs & QR Public Resolution',
     // 1. Mobile Safari cross-origin GET without any auth cookies
     const mobileRes = await request(app)
       .get(`/api/v1/public/medicines/${token}?lang=ar`)
-      .set('Origin', 'https://almana-project.vercel.app')
+      .set('Origin', 'https://almana-health.vercel.app')
       .set('User-Agent', mobileSafariUa);
 
     expect(mobileRes.status).toBe(200);
     expect(mobileRes.headers['access-control-allow-origin']).toBe(
-      'https://almana-project.vercel.app',
+      'https://almana-health.vercel.app',
     );
     expect(mobileRes.headers['cross-origin-resource-policy']).toBe('cross-origin');
     expect(mobileRes.headers['cache-control']).toBe(
