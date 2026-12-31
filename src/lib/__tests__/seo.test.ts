@@ -62,20 +62,21 @@ const SAMPLE_MEDICINE_AR: PublicMedicineResponseData = {
 };
 
 describe('Global Metadata, Dynamic Medicine SEO, Social Images, Robots, Sitemap & JSON-LD', () => {
-  it('configures complete global metadata, viewport themeColor, Open Graph, Twitter, canonical, and icons', () => {
+  it('configures complete global metadata for almana | المانع on https://almana-health.vercel.app', () => {
+    expect(DEFAULT_SITE_URL).toBe('https://almana-health.vercel.app');
     const meta = buildRootMetadata(DEFAULT_SITE_URL);
 
-    expect(meta.metadataBase?.toString()).toBe('https://almana-project.vercel.app/');
-    expect(meta.applicationName).toBe('SmartMed QR');
+    expect(meta.metadataBase?.toString()).toBe('https://almana-health.vercel.app/');
+    expect(meta.applicationName).toBe('almana | المانع');
     expect(meta.title).toEqual({
-      default: 'SmartMed QR | Smart Medicine Information Platform',
-      template: '%s | SmartMed QR',
+      default: 'almana | المانع',
+      template: '%s — almana | المانع',
     });
-    expect(meta.alternates?.canonical).toBe('https://almana-project.vercel.app');
+    expect(meta.alternates?.canonical).toBe('https://almana-health.vercel.app');
 
     // Open Graph completeness
-    expect(meta.openGraph?.siteName).toBe('SmartMed QR');
-    expect(meta.openGraph?.url).toBe('https://almana-project.vercel.app');
+    expect(meta.openGraph?.siteName).toBe('almana | المانع');
+    expect(meta.openGraph?.url).toBe('https://almana-health.vercel.app');
     expect(meta.openGraph?.locale).toBe('en_US');
     expect(meta.openGraph?.alternateLocale).toEqual(['ar_SA', 'ku_IQ', 'hi_IN']);
 
@@ -84,8 +85,8 @@ describe('Global Metadata, Dynamic Medicine SEO, Social Images, Robots, Sitemap 
       : [];
     expect(ogImages).toHaveLength(1);
     expect(ogImages[0]).toMatchObject({
-      url: 'https://almana-project.vercel.app/og-image.png',
-      secureUrl: 'https://almana-project.vercel.app/og-image.png',
+      url: 'https://almana-health.vercel.app/og-image.png',
+      secureUrl: 'https://almana-health.vercel.app/og-image.png',
       type: 'image/png',
       width: 1200,
       height: 630,
@@ -94,7 +95,7 @@ describe('Global Metadata, Dynamic Medicine SEO, Social Images, Robots, Sitemap 
     // Twitter large summary card
     expect(meta.twitter).toMatchObject({
       card: 'summary_large_image',
-      title: 'SmartMed QR | Smart Medicine Information Platform',
+      title: 'almana | المانع',
     });
 
     // Viewport theme colors
@@ -102,7 +103,7 @@ describe('Global Metadata, Dynamic Medicine SEO, Social Images, Robots, Sitemap 
 
     // Homepage metadata keeps exact canonical
     const homeMeta = buildHomepageMetadata(DEFAULT_SITE_URL);
-    expect(homeMeta.alternates?.canonical).toBe('https://almana-project.vercel.app');
+    expect(homeMeta.alternates?.canonical).toBe('https://almana-health.vercel.app');
   });
 
   it('builds dynamic medicine metadata in English with medicine image + branded fallback and clean canonical URL', () => {
@@ -119,14 +120,14 @@ describe('Global Metadata, Dynamic Medicine SEO, Social Images, Robots, Sitemap 
     expect(meta.description).not.toContain(SAMPLE_MEDICINE_EN.qrToken);
 
     expect(meta.alternates?.canonical).toBe(
-      'https://almana-project.vercel.app/medicine/PyY5V-_5wlSbGiFjnMy6yg'
+      'https://almana-health.vercel.app/medicine/PyY5V-_5wlSbGiFjnMy6yg'
     );
     expect(meta.alternates?.languages).toEqual({
-      en: 'https://almana-project.vercel.app/medicine/PyY5V-_5wlSbGiFjnMy6yg?lang=en',
-      ar: 'https://almana-project.vercel.app/medicine/PyY5V-_5wlSbGiFjnMy6yg?lang=ar',
-      ku: 'https://almana-project.vercel.app/medicine/PyY5V-_5wlSbGiFjnMy6yg?lang=ku',
-      hi: 'https://almana-project.vercel.app/medicine/PyY5V-_5wlSbGiFjnMy6yg?lang=hi',
-      'x-default': 'https://almana-project.vercel.app/medicine/PyY5V-_5wlSbGiFjnMy6yg',
+      en: 'https://almana-health.vercel.app/medicine/PyY5V-_5wlSbGiFjnMy6yg?lang=en',
+      ar: 'https://almana-health.vercel.app/medicine/PyY5V-_5wlSbGiFjnMy6yg?lang=ar',
+      ku: 'https://almana-health.vercel.app/medicine/PyY5V-_5wlSbGiFjnMy6yg?lang=ku',
+      hi: 'https://almana-health.vercel.app/medicine/PyY5V-_5wlSbGiFjnMy6yg?lang=hi',
+      'x-default': 'https://almana-health.vercel.app/medicine/PyY5V-_5wlSbGiFjnMy6yg',
     });
 
     const ogImages = Array.isArray(meta.openGraph?.images)
@@ -139,7 +140,7 @@ describe('Global Metadata, Dynamic Medicine SEO, Social Images, Robots, Sitemap 
       type: 'image/jpeg',
     });
     expect(ogImages[1]).toMatchObject({
-      url: 'https://almana-project.vercel.app/og-image.png',
+      url: 'https://almana-health.vercel.app/og-image.png',
       width: 1200,
       height: 630,
     });
@@ -156,9 +157,9 @@ describe('Global Metadata, Dynamic Medicine SEO, Social Images, Robots, Sitemap 
     expect(meta.title).toBe('بنادول إكسترا');
     expect(meta.description).toContain('مسكن فعال للصداع');
     expect(meta.openGraph?.locale).toBe('ar_SA');
-    expect(meta.openGraph?.title).toBe('بنادول إكسترا | SmartMed QR');
+    expect(meta.openGraph?.title).toBe('بنادول إكسترا — almana | المانع');
     expect(meta.alternates?.canonical).toBe(
-      'https://almana-project.vercel.app/medicine/PyY5V-_5wlSbGiFjnMy6yg?lang=ar'
+      'https://almana-health.vercel.app/medicine/PyY5V-_5wlSbGiFjnMy6yg?lang=ar'
     );
 
     const ogImages = Array.isArray(meta.openGraph?.images)
@@ -166,8 +167,8 @@ describe('Global Metadata, Dynamic Medicine SEO, Social Images, Robots, Sitemap 
       : [];
     expect(ogImages).toHaveLength(1);
     expect(ogImages[0]).toMatchObject({
-      url: 'https://almana-project.vercel.app/og-image.png',
-      secureUrl: 'https://almana-project.vercel.app/og-image.png',
+      url: 'https://almana-health.vercel.app/og-image.png',
+      secureUrl: 'https://almana-health.vercel.app/og-image.png',
       width: 1200,
       height: 630,
     });
@@ -187,7 +188,7 @@ describe('Global Metadata, Dynamic Medicine SEO, Social Images, Robots, Sitemap 
     };
     const fallbackDesc = buildMedicineDescription(minimalMed, 'ar');
     expect(fallbackDesc).toContain('بنادول إكسترا');
-    expect(fallbackDesc).toContain('SmartMed QR');
+    expect(fallbackDesc).toContain('المانع');
   });
 
   it('produces safe fallback metadata with noindex for missing medicines and rejects unsafe social image URLs', () => {
@@ -206,7 +207,7 @@ describe('Global Metadata, Dynamic Medicine SEO, Social Images, Robots, Sitemap 
     expect(isSuitableSocialImageUrl('https://res.cloudinary.com/demo/image/upload/v1/med.png')).toBe(true);
     expect(isSuitableSocialImageUrl('http://res.cloudinary.com/demo/med.png')).toBe(false);
     expect(isSuitableSocialImageUrl('https://localhost:5000/med.png')).toBe(false);
-    expect(isSuitableSocialImageUrl('https://almana-project.vercel.app/brand/almana-logo.svg')).toBe(false);
+    expect(isSuitableSocialImageUrl('https://almana-health.vercel.app/brand/almana-logo.svg')).toBe(false);
     expect(isSuitableSocialImageUrl('data:image/png;base64,abc')).toBe(false);
     expect(isSuitableSocialImageUrl(null)).toBe(false);
   });
@@ -230,7 +231,7 @@ describe('Global Metadata, Dynamic Medicine SEO, Social Images, Robots, Sitemap 
 
     const sitemapEntries = sitemap();
     expect(sitemapEntries).toHaveLength(1);
-    expect(sitemapEntries[0]?.url).toBe(getSiteUrl());
+    expect(sitemapEntries[0]?.url).toBe('https://almana-health.vercel.app');
     expect(sitemapEntries.some((e) => e.url.includes('/dashboard'))).toBe(false);
     expect(sitemapEntries.some((e) => e.url.includes('/medicines'))).toBe(false);
     expect(sitemapEntries.some((e) => e.url.includes('/login'))).toBe(false);
@@ -242,7 +243,7 @@ describe('Global Metadata, Dynamic Medicine SEO, Social Images, Robots, Sitemap 
     const webApp = buildWebApplicationJsonLd(DEFAULT_SITE_URL);
     const medPage = buildMedicineWebPageJsonLd({
       medicine: SAMPLE_MEDICINE_EN,
-      canonicalUrl: 'https://almana-project.vercel.app/medicine/PyY5V-_5wlSbGiFjnMy6yg',
+      canonicalUrl: 'https://almana-health.vercel.app/medicine/PyY5V-_5wlSbGiFjnMy6yg',
       description: 'Effective relief <script>alert(1)</script>',
       siteUrl: DEFAULT_SITE_URL,
     });
@@ -253,14 +254,15 @@ describe('Global Metadata, Dynamic Medicine SEO, Social Images, Robots, Sitemap 
       const parsed = JSON.parse(serialized) as Record<string, unknown>;
       expect(parsed['@context']).toBe('https://schema.org');
       expect(typeof parsed['@type']).toBe('string');
-      // Never invent ratings, reviews, street addresses, or telephone numbers
       expect(parsed.aggregateRating).toBeUndefined();
       expect(parsed.address).toBeUndefined();
       expect(parsed.telephone).toBeUndefined();
     }
 
     expect(org['@type']).toBe('Organization');
+    expect(org.name).toBe('almana | المانع');
     expect(website['@type']).toBe('WebSite');
+    expect(website.name).toBe('almana | المانع');
     expect(webApp['@type']).toBe('WebApplication');
     expect(medPage['@type']).toBe('WebPage');
   });
@@ -315,16 +317,13 @@ describe('Global Metadata, Dynamic Medicine SEO, Social Images, Robots, Sitemap 
   it('ships valid 1200x630 PNG og-image.png and valid ICO favicon.ico in public/', () => {
     const publicDir = path.join(process.cwd(), 'public');
     const ogBuf = fs.readFileSync(path.join(publicDir, 'og-image.png'));
-    // PNG magic header
     expect(ogBuf.subarray(0, 8)).toEqual(
       Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
     );
-    // IHDR width & height at bytes 16..24
     expect(ogBuf.readUInt32BE(16)).toBe(1200);
     expect(ogBuf.readUInt32BE(20)).toBe(630);
 
     const icoBuf = fs.readFileSync(path.join(publicDir, 'favicon.ico'));
-    // ICO header: reserved=0, type=1, count>=1
     expect(icoBuf.readUInt16LE(0)).toBe(0);
     expect(icoBuf.readUInt16LE(2)).toBe(1);
     expect(icoBuf.readUInt16LE(4)).toBeGreaterThanOrEqual(1);

@@ -1,7 +1,7 @@
 {
-  "name": "SmartMed QR — Almana Medicine Information Portal",
-  "short_name": "SmartMed QR",
-  "description": "Access clear, multilingual medicine instructions, warnings, and audio guidance instantly by scanning a QR code.",
+  "name": "almana | المانع",
+  "short_name": "almana",
+  "description": "Access clear, multilingual medicine instructions, safety warnings, and audio guidance instantly by scanning a QR code with almana | المانع.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#F7FAFA",

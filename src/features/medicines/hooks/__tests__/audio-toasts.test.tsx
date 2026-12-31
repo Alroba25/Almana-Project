@@ -139,7 +139,7 @@ function makeMedicine(
     },
     qrCode: {
       token: 'PyY5V-_5wlSbGiFjnMy6yg',
-      url: 'https://almana-project.vercel.app/medicine/PyY5V-_5wlSbGiFjnMy6yg',
+      url: 'https://almana-health.vercel.app/medicine/PyY5V-_5wlSbGiFjnMy6yg',
       generatedAt: '2026-12-30T10:00:00.000Z',
     },
     isActive: true,

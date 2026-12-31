@@ -33,7 +33,7 @@ export function buildWebSiteJsonLd(siteUrl: string = getSiteUrl()): JsonLdObject
     '@context': 'https://schema.org',
     '@type': 'WebSite',
     name: SITE_NAME,
-    alternateName: `${ORGANIZATION_NAME} ${SITE_NAME}`,
+    alternateName: 'Almana',
     url: siteUrl,
     description: DEFAULT_SITE_DESCRIPTION,
     inLanguage: [...SUPPORTED_LANGUAGES],
@@ -73,7 +73,7 @@ export function buildMedicineWebPageJsonLd(input: {
   const payload: Record<string, unknown> = {
     '@context': 'https://schema.org',
     '@type': 'WebPage',
-    name: `${input.medicine.medicine.name} | ${SITE_NAME}`,
+    name: `${input.medicine.medicine.name} — ${SITE_NAME}`,
     description: input.description,
     url: input.canonicalUrl,
     inLanguage: input.medicine.language,

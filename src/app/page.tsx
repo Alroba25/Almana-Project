@@ -88,7 +88,7 @@ export default function HomePage() {
                 className="border-[#1BD4CB]/40 bg-[#08B3AB]/20 px-3 py-1 text-[#C9FAF7]"
               >
                 <ShieldCheck className="size-3.5" aria-hidden="true" />
-                <span>SmartMed QR · Almana Pharmacy</span>
+                <span>almana | المانع</span>
               </Badge>
 
               <h1 className="font-[var(--font-display)] text-3xl font-bold leading-tight tracking-tight sm:text-4xl lg:text-[42px]">
@@ -96,7 +96,7 @@ export default function HomePage() {
               </h1>
 
               <p className="max-w-xl text-base leading-relaxed text-[#DCECEF]">
-                SmartMed QR helps patients access structured usage instructions,
+                almana | المانع helps patients access structured usage instructions,
                 important safety warnings, side effects, and spoken audio guidance in
                 their preferred language without needing an account or app install.
               </p>
@@ -133,10 +133,10 @@ export default function HomePage() {
                 <div className="flex flex-col items-center rounded-2xl bg-white p-6 text-center text-[#093946] shadow-lg">
                   <AlmanaSymbol color="#08B3AB" className="size-16" />
                   <p className="mt-4 font-[var(--font-display)] text-lg font-bold">
-                    SmartMed QR
+                    almana | المانع
                   </p>
                   <p className="mt-1.5 text-xs leading-relaxed text-[#4B6770]">
-                    Point any smartphone camera at a dispensed SmartMed QR label to open
+                    Point any smartphone camera at a dispensed Almana QR label to open
                     the patient medicine guide immediately.
                   </p>
                   <div className="mt-4 flex items-center gap-2 rounded-full bg-[#EFF8F8] px-3 py-1 text-[11px] font-semibold text-[#096066]">
@@ -177,7 +177,7 @@ export default function HomePage() {
           <div className="flex items-center gap-2.5">
             <AlmanaSymbol color="#08B3AB" className="size-5 opacity-85" />
             <span className="text-xs font-medium text-muted-foreground">
-              SmartMed QR — Almana Medicine Information Platform
+              almana | المانع — Medicine Information Portal
             </span>
           </div>
           <p className="text-xs text-muted-foreground">

@@ -7,20 +7,20 @@ import {
 } from '@/constants/languages';
 import type { PublicMedicineResponseData } from '@/types/medicine';
 
-export const DEFAULT_SITE_URL = 'https://almana-project.vercel.app';
-export const SITE_NAME = 'SmartMed QR';
-export const ORGANIZATION_NAME = 'Almana';
-export const DEFAULT_SITE_TITLE = 'SmartMed QR | Smart Medicine Information Platform';
-export const TITLE_TEMPLATE = '%s | SmartMed QR';
+export const DEFAULT_SITE_URL = 'https://almana-health.vercel.app';
+export const SITE_NAME = 'almana | المانع';
+export const ORGANIZATION_NAME = 'almana | المانع';
+export const DEFAULT_SITE_TITLE = 'almana | المانع';
+export const TITLE_TEMPLATE = '%s — almana | المانع';
 export const DEFAULT_SITE_DESCRIPTION =
-  'Access clear, multilingual medicine instructions, warnings, and audio guidance instantly by scanning a QR code. SmartMed QR makes essential medication information easier to understand.';
+  'Access clear, multilingual medicine instructions, safety warnings, and audio guidance instantly by scanning a QR code with almana | المانع.';
 
 export const DEFAULT_OG_IMAGE_PATH = '/og-image.png';
 export const DEFAULT_OG_IMAGE_WIDTH = 1200;
 export const DEFAULT_OG_IMAGE_HEIGHT = 630;
 export const DEFAULT_OG_IMAGE_TYPE = 'image/png';
 export const DEFAULT_OG_IMAGE_ALT =
-  'SmartMed QR by Almana — Smart Multilingual Medicine Information Platform';
+  'almana | المانع — Multilingual Medicine Information Portal';
 
 export const OG_LOCALE_BY_LANGUAGE: Readonly<Record<SupportedLanguage, string>> = {
   en: 'en_US',
@@ -40,20 +40,20 @@ const FALLBACK_MEDICINE_DESCRIPTIONS: Readonly<
   Record<SupportedLanguage, (name: string) => string>
 > = {
   en: (name) =>
-    `View usage instructions, important warnings, and spoken guidance for ${name} on SmartMed QR.`,
+    `View usage instructions, important warnings, and spoken guidance for ${name} on almana | المانع.`,
   ar: (name) =>
-    `اطّلع على طريقة استخدام ${name} والتحذيرات الهامة والتوجيه الصوتي عبر SmartMed QR.`,
+    `اطّلع على طريقة استخدام ${name} والتحذيرات الهامة والتوجيه الصوتي عبر المانع (almana).`,
   ku: (name) =>
-    `چۆنیەتی بەکارهێنان و ئاگادارییە گرنگەکان و ڕێنمایی دەنگی بۆ ${name} لە SmartMed QR ببینە.`,
+    `چۆنیەتی بەکارهێنان و ئاگادارییە گرنگەکان و ڕێنمایی دەنگی بۆ ${name} لە almana | المانع ببینە.`,
   hi: (name) =>
-    `SmartMed QR पर ${name} के उपयोग के निर्देश, महत्वपूर्ण चेतावनियाँ और ऑडियो मार्गदर्शन देखें।`,
+    `almana | المانع पर ${name} के उपयोग के निर्देश, महत्वपूर्ण चेतावनियाँ और ऑडियो मार्गदर्शन देखें।`,
 };
 
 const FALLBACK_GENERIC_DESCRIPTIONS: Readonly<Record<SupportedLanguage, string>> = {
   en: DEFAULT_SITE_DESCRIPTION,
-  ar: 'اطّلع على إرشادات استخدام الدواء والتحذيرات والتوجيه الصوتي بعدة لغات فورًا عبر مسح رمز QR من خلال SmartMed QR.',
-  ku: 'زانیاری و ڕێنمایی بەکارهێنانی دەرمان بە چەندین زمان و ڕێنمایی دەنگی لە ڕێگەی سکانکردنی کۆدی QR لە SmartMed QR ببینە.',
-  hi: 'QR कोड स्कैन करके कई भाषाओं में दवा के स्पष्ट निर्देश, चेतावनियाँ और ऑडियो मार्गदर्शन तुरंत प्राप्त करें।',
+  ar: 'اطّلع على إرشادات استخدام الدواء والتحذيرات والتوجيه الصوتي بعدة لغات فورًا عبر مسح رمز QR من المانع (almana).',
+  ku: 'زانیاری و ڕێنمایی بەکارهێنانی دەرمان بە چەندین زمان و ڕێنمایی دەنگی لە ڕێگەی سکانکردنی کۆدی QR لە almana | المانع ببینە.',
+  hi: 'QR कोड स्कैन करके कई भाषाओं में दवा के स्पष्ट निर्देश, चेतावनियाँ और ऑडियो मार्गदर्शन तुरंत प्राप्त करें — almana | المانع।',
 };
 
 export const INDEXABLE_ROBOTS: NonNullable<Metadata['robots']> = {
@@ -346,7 +346,7 @@ export function buildPublicMedicineMetadata({
     const fallbackTitle = FALLBACK_PATIENT_TITLES[fallbackLang];
     const fallbackDescription = FALLBACK_GENERIC_DESCRIPTIONS[fallbackLang];
     const defaultImage = getDefaultOgImage(siteUrl);
-    const fullTitle = `${fallbackTitle} | ${SITE_NAME}`;
+    const fullTitle = `${fallbackTitle} — ${SITE_NAME}`;
 
     return {
       title: fallbackTitle,
@@ -386,7 +386,7 @@ export function buildPublicMedicineMetadata({
 
   const cleanMedicineName =
     sanitizeInlineText(medicine.medicine.name) || FALLBACK_PATIENT_TITLES[effectiveLang];
-  const fullSocialTitle = `${cleanMedicineName} | ${SITE_NAME}`;
+  const fullSocialTitle = `${cleanMedicineName} — ${SITE_NAME}`;
   const description = buildMedicineDescription(medicine, effectiveLang);
 
   // Only include ?lang= in the canonical URL when a valid supported language was explicitly requested

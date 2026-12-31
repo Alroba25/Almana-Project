@@ -73,7 +73,7 @@ describe('Public Medicine Same-Origin Proxy & Route Handlers', () => {
 
     for (const lang of SUPPORTED_LANGUAGES) {
       const req = new NextRequest(
-        `https://almana-project.vercel.app/api/public/medicines/PyY5V-_5wlSbGiFjnMy6yg?lang=${lang}`,
+        `https://almana-health.vercel.app/api/public/medicines/PyY5V-_5wlSbGiFjnMy6yg?lang=${lang}`,
         {
           headers: {
             cookie: '__Secure-smartmed_admin_token=secret-admin-jwt',
@@ -120,7 +120,7 @@ describe('Public Medicine Same-Origin Proxy & Route Handlers', () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch');
 
     const badTokenReq = new NextRequest(
-      'https://almana-project.vercel.app/api/public/medicines/bad?lang=en'
+      'https://almana-health.vercel.app/api/public/medicines/bad?lang=en'
     );
     const badTokenRes = await getPublicMedicineRoute(badTokenReq, {
       params: Promise.resolve({ qrToken: 'bad' }),
@@ -128,7 +128,7 @@ describe('Public Medicine Same-Origin Proxy & Route Handlers', () => {
     expect(badTokenRes.status).toBe(400);
 
     const badLangReq = new NextRequest(
-      'https://almana-project.vercel.app/api/public/medicines/PyY5V-_5wlSbGiFjnMy6yg?lang=fr'
+      'https://almana-health.vercel.app/api/public/medicines/PyY5V-_5wlSbGiFjnMy6yg?lang=fr'
     );
     const badLangRes = await getPublicMedicineRoute(badLangReq, {
       params: Promise.resolve({ qrToken: 'PyY5V-_5wlSbGiFjnMy6yg' }),
@@ -150,7 +150,7 @@ describe('Public Medicine Same-Origin Proxy & Route Handlers', () => {
     );
 
     const postReq = new NextRequest(
-      'https://almana-project.vercel.app/api/public/medicines/PyY5V-_5wlSbGiFjnMy6yg/feedback',
+      'https://almana-health.vercel.app/api/public/medicines/PyY5V-_5wlSbGiFjnMy6yg/feedback',
       {
         method: 'POST',
         headers: {
