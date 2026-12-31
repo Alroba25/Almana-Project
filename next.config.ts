@@ -63,6 +63,10 @@ const nextConfig: NextConfig = {
         headers: adminNoStoreHeaders,
       },
       {
+        source: '/api/admin/:path*',
+        headers: adminNoStoreHeaders,
+      },
+      {
         source: '/api/:path*',
         headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }],
       },

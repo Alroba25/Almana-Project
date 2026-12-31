@@ -8,6 +8,19 @@ export const API_TIMEOUT_MS =
   Number.isFinite(parsedTimeout) && parsedTimeout > 0 ? parsedTimeout : 15_000;
 
 /**
+ * Same-origin Next.js Route Handler base path used by Admin authenticated
+ * requests (`/api/admin/...`) so cookies are stored as first-party on the
+ * Frontend domain and never blocked by iPhone Safari ITP.
+ */
+export const ADMIN_PROXY_BASE_URL = '/api';
+
+/**
+ * Extended timeout for Admin proxied requests to tolerate Render backend cold
+ * starts while keeping normal responses fast.
+ */
+export const ADMIN_API_TIMEOUT_MS = Math.max(API_TIMEOUT_MS, 45_000);
+
+/**
  * Same-origin Next.js Route Handler base path used by public patient-facing
  * requests so mobile browsers and QR scanner WebViews never depend on direct
  * cross-site connections or third-party cookies to the Render backend.

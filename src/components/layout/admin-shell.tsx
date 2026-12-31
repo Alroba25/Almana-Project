@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
@@ -40,14 +40,35 @@ export function AdminShell({ children }: AdminShellProps) {
 
   const sessionQuery = useAdminSession();
   const logoutMutation = useLogoutMutation();
+  const hasRedirectedToLoginRef = useRef(false);
+  const isLoggingOutRef = useRef(false);
+
+  useEffect(() => {
+    isLoggingOutRef.current = logoutMutation.isPending;
+  }, [logoutMutation.isPending]);
+
+  useEffect(() => {
+    if (sessionQuery.data) {
+      hasRedirectedToLoginRef.current = false;
+    }
+  }, [sessionQuery.data]);
+
+  const redirectToLoginOnce = useCallback(() => {
+    if (hasRedirectedToLoginRef.current || isLoggingOutRef.current) {
+      return;
+    }
+    hasRedirectedToLoginRef.current = true;
+    void queryClient.cancelQueries({ queryKey: authKeys.all });
+    queryClient.removeQueries({ queryKey: authKeys.all });
+    router.replace(ROUTES.LOGIN);
+  }, [queryClient, router]);
 
   useEffect(() => {
     setUnauthorizedHandler(() => {
-      queryClient.removeQueries({ queryKey: authKeys.all });
-      router.replace(ROUTES.LOGIN);
+      redirectToLoginOnce();
     });
     return () => setUnauthorizedHandler(null);
-  }, [queryClient, router]);
+  }, [redirectToLoginOnce]);
 
   const isUnauthorized =
     sessionQuery.isError &&
@@ -56,9 +77,9 @@ export function AdminShell({ children }: AdminShellProps) {
 
   useEffect(() => {
     if (isUnauthorized) {
-      router.replace(ROUTES.LOGIN);
+      redirectToLoginOnce();
     }
-  }, [isUnauthorized, router]);
+  }, [isUnauthorized, redirectToLoginOnce]);
 
   const isMobileMenuOpen = isMobile && mobileOpenForPath === pathname;
 

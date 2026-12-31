@@ -33,10 +33,10 @@ export function LoginForm() {
   const loginMutation = useLoginMutation();
 
   useEffect(() => {
-    if (sessionQuery.data) {
+    if (sessionQuery.data && !loginMutation.isPending && !loginMutation.isSuccess) {
       router.replace(ROUTES.DASHBOARD);
     }
-  }, [sessionQuery.data, router]);
+  }, [sessionQuery.data, loginMutation.isPending, loginMutation.isSuccess, router]);
 
   const localizedLoginSchema = useMemo(
     () =>

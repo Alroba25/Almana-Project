@@ -32,6 +32,10 @@ export function useLoginMutation() {
 
   return useMutation({
     mutationFn: (payload: LoginPayload) => authService.login(payload),
+    onMutate: async () => {
+      // Prevent any in-flight unauthenticated `/me` check from racing with login
+      await queryClient.cancelQueries({ queryKey: authKeys.all });
+    },
     onSuccess: (admin) => {
       queryClient.setQueryData(authKeys.me(), admin);
       notifySuccess(t.toasts.signedInTitle, t.toasts.signedInDesc(admin.name));
@@ -50,6 +54,10 @@ export function useLogoutMutation() {
 
   return useMutation({
     mutationFn: () => authService.logout(),
+    onMutate: async () => {
+      // Cancel all in-flight queries so stale responses cannot repopulate session cache
+      await queryClient.cancelQueries();
+    },
     onSuccess: () => {
       queryClient.clear();
       notifySuccess(t.toasts.signedOutTitle, t.toasts.signedOutDesc);

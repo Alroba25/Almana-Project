@@ -1,7 +1,7 @@
 import axios from 'axios';
 import {
-  API_BASE_URL,
-  API_TIMEOUT_MS,
+  ADMIN_API_TIMEOUT_MS,
+  ADMIN_PROXY_BASE_URL,
   PUBLIC_API_TIMEOUT_MS,
   PUBLIC_PROXY_BASE_URL,
 } from '@/constants/api';
@@ -11,22 +11,33 @@ type UnauthorizedHandler = (error: ApiError) => void;
 
 let unauthorizedHandler: UnauthorizedHandler | null = null;
 
+function isAuthCredentialEndpoint(url: string | undefined): boolean {
+  if (!url) return false;
+  const cleanPath = url.split('?')[0]?.replace(/\/+$/, '') ?? '';
+  return (
+    cleanPath.endsWith('/admin/auth/login') ||
+    cleanPath.endsWith('/admin/auth/logout')
+  );
+}
+
 /**
- * Registers a centralized handler invoked when the backend responds with HTTP 401
- * (for example, expired or missing HTTP-only session cookies).
+ * Registers a centralized handler invoked when an authenticated admin request
+ * responds with HTTP 401 (for example, expired or missing HTTP-only session cookies).
  */
 export function setUnauthorizedHandler(handler: UnauthorizedHandler | null): void {
   unauthorizedHandler = handler;
 }
 
 /**
- * Shared Axios instance configured for the SmartMed QR Express backend.
- * Uses `withCredentials: true` so browser requests automatically carry
- * HTTP-only authentication cookies without exposing tokens to client JavaScript.
+ * Shared Axios instance for Admin portal requests, routed through the Next.js
+ * same-origin proxy (`/api/admin/...`). Uses `withCredentials: true` so the
+ * browser stores and transmits the first-party HTTP-only session cookie cleanly
+ * across all browsers including iPhone Safari (ITP), without ever exposing JWTs
+ * to client JavaScript or storage.
  */
 export const apiClient = axios.create({
-  baseURL: API_BASE_URL,
-  timeout: API_TIMEOUT_MS,
+  baseURL: ADMIN_PROXY_BASE_URL,
+  timeout: ADMIN_API_TIMEOUT_MS,
   withCredentials: true,
   headers: {
     Accept: 'application/json',
@@ -49,8 +60,13 @@ apiClient.interceptors.response.use(
   (response) => response,
   (error: unknown) => {
     const normalized = normalizeApiError(error);
+    const requestUrl = axios.isAxiosError(error) ? error.config?.url : undefined;
 
-    if (normalized.status === 401 && unauthorizedHandler) {
+    if (
+      normalized.status === 401 &&
+      unauthorizedHandler &&
+      !isAuthCredentialEndpoint(requestUrl)
+    ) {
       unauthorizedHandler(normalized);
     }
 
