@@ -1,5 +1,5 @@
 {
-  "name": "smartmed-qr-backend",
+  "name": "alamna-backend",
   "version": "1.0.0",
   "description": "SmartMed QR Hospital Presentation Demo Backend (Node.js, Express, MongoDB, Plain JavaScript)",
   "main": "src/server.js",

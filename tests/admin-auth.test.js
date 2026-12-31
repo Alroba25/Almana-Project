@@ -1,6 +1,10 @@
 const request = require('supertest');
 const { createApp } = require('../src/app');
-const { ADMIN_AUTH_COOKIE_NAME } = require('../src/config/cookies');
+const {
+  ADMIN_AUTH_COOKIE_NAME,
+  getAdminCookieName,
+} = require('../src/config/cookies');
+const { getEnv, parseEnv } = require('../src/config/env');
 const { Admin, adminSchema } = require('../src/models/Admin');
 const { hashPassword } = require('../src/utils/password');
 const { createInMemoryDeps } = require('./helpers/in-memory-models');
@@ -138,5 +142,75 @@ describe('Admin Authentication (Demo)', () => {
       .post('/api/v1/admin/auth/register')
       .send({ name: 'Hacker', email: 'a@b.com', password: VALID_PASSWORD });
     expect(registerRes.status).toBe(404);
+  });
+
+  it('supports production __Secure- cookie lifecycle when proxied with validated Frontend Origin', async () => {
+    const deps = createInMemoryDeps();
+    const passwordHash = await hashPassword(VALID_PASSWORD);
+    deps.AdminModel.seed({
+      name: 'Hospital Admin',
+      email: VALID_EMAIL,
+      passwordHash,
+      isActive: true,
+    });
+
+    const base = getEnv();
+    const prodConfig = parseEnv({
+      NODE_ENV: 'production',
+      PORT: String(base.PORT),
+      API_PREFIX: base.API_PREFIX,
+      CLIENT_URL: 'https://almana-project.vercel.app',
+      MONGODB_URI: base.MONGODB_URI,
+      JWT_ACCESS_SECRET: base.JWT_ACCESS_SECRET,
+      COOKIE_SECURE: 'true',
+      COOKIE_SAME_SITE: 'lax',
+      LOG_LEVEL: 'silent',
+    });
+
+    const secureCookieName = getAdminCookieName(prodConfig);
+    expect(secureCookieName).toBe(`__Secure-${ADMIN_AUTH_COOKIE_NAME}`);
+
+    const app = createApp({
+      config: prodConfig,
+      deps,
+      authRateLimits: { loginMax: 20 },
+    });
+
+    const loginRes = await request(app)
+      .post('/api/v1/admin/auth/login')
+      .set('Origin', 'https://almana-project.vercel.app')
+      .send({ email: VALID_EMAIL, password: VALID_PASSWORD });
+
+    expect(loginRes.status).toBe(200);
+    const loginCookie = getSetCookies(loginRes).find((c) =>
+      c.startsWith(`${secureCookieName}=`),
+    );
+    expect(loginCookie).toContain('HttpOnly');
+    expect(loginCookie).toContain('Secure');
+    expect(loginCookie).toContain('SameSite=Lax');
+    expect(loginCookie).toContain('Path=/api/v1/admin');
+
+    const token = extractCookie(getSetCookies(loginRes), secureCookieName);
+    const meRes = await request(app)
+      .get('/api/v1/admin/auth/me')
+      .set('Cookie', `${secureCookieName}=${token}`);
+    expect(meRes.status).toBe(200);
+    expect(meRes.body.data.admin.email).toBe(VALID_EMAIL);
+
+    const logoutRes = await request(app)
+      .post('/api/v1/admin/auth/logout')
+      .set('Origin', 'https://almana-project.vercel.app')
+      .set('Cookie', `${secureCookieName}=${token}`);
+    expect(logoutRes.status).toBe(200);
+    const clearCookie = getSetCookies(logoutRes)[0];
+    expect(clearCookie).toContain(`${secureCookieName}=;`);
+    expect(clearCookie).toContain('Expires=Thu, 01 Jan 1970 00:00:00 GMT');
+    expect(clearCookie).toContain('Secure');
+    expect(clearCookie).toContain('HttpOnly');
+
+    const afterLogout = await request(app)
+      .get('/api/v1/admin/auth/me')
+      .set('Cookie', `${secureCookieName}=${token}`);
+    expect(afterLogout.status).toBe(401);
   });
 });
