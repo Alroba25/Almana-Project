@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { ShieldCheck } from 'lucide-react';
 import { AlmanaSymbol, BrandLogo } from '@/components/common/brand-logo';
+import { DeveloperCredit } from '@/components/common/developer-credit';
 import { Badge } from '@/components/ui/badge';
 
 interface PublicShellProps {
@@ -40,6 +41,7 @@ export function PublicShell({
           <p className="max-w-lg text-xs leading-relaxed text-muted-foreground">
             {disclaimer}
           </p>
+          <DeveloperCredit className="pt-1" />
         </div>
       </footer>
     </div>

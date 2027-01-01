@@ -1,4 +1,5 @@
 export { BrandLogo } from './brand-logo';
+export { DeveloperCredit } from './developer-credit';
 export { PageHeader } from './page-header';
 export { EmptyState } from './empty-state';
 export { ErrorState } from './error-state';

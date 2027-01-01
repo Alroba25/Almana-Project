@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import Link from 'next/link';
 import { BrandLogo } from '@/components/common/brand-logo';
+import { DeveloperCredit } from '@/components/common/developer-credit';
 import { ErrorState } from '@/components/common/error-state';
 import { Button } from '@/components/ui/button';
 import { ROUTES } from '@/constants/routes';
@@ -52,6 +53,10 @@ export default function RootError({ error, reset, retry }: RootErrorProps) {
           </Button>
         </div>
       </div>
+
+      <footer className="mt-10 text-center">
+        <DeveloperCredit />
+      </footer>
     </div>
   );
 }

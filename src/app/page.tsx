@@ -8,6 +8,7 @@ import {
   Volume2,
 } from 'lucide-react';
 import { AlmanaSymbol, BrandLogo } from '@/components/common/brand-logo';
+import { DeveloperCredit } from '@/components/common/developer-credit';
 import { JsonLd } from '@/components/common/json-ld';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -180,9 +181,12 @@ export default function HomePage() {
               almana | المانع — Medicine Information Portal
             </span>
           </div>
-          <p className="text-xs text-muted-foreground">
-            Always follow your prescribing doctor or pharmacist’s instructions.
-          </p>
+          <div className="flex flex-col items-center gap-1 sm:items-end">
+            <p className="text-xs text-muted-foreground">
+              Always follow your prescribing doctor or pharmacist’s instructions.
+            </p>
+            <DeveloperCredit />
+          </div>
         </div>
       </footer>
     </div>

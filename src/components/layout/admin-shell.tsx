@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { BrandLogo } from '@/components/common/brand-logo';
+import { DeveloperCredit } from '@/components/common/developer-credit';
 import { ErrorState } from '@/components/common/error-state';
 import { LoadingState } from '@/components/common/loading-state';
 import { Button } from '@/components/ui/button';
@@ -200,6 +201,12 @@ export function AdminShell({ children }: AdminShellProps) {
             {children}
           </div>
         </main>
+
+        <footer className="no-print border-t border-border bg-card/70">
+          <div className="mx-auto flex w-full max-w-7xl items-center justify-center px-4 py-4 sm:px-6 lg:px-8">
+            <DeveloperCredit />
+          </div>
+        </footer>
       </div>
     </div>
   );

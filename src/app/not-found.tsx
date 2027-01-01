@@ -2,6 +2,7 @@ import { cookies } from 'next/headers';
 import Link from 'next/link';
 import { Compass, Home, LogIn } from 'lucide-react';
 import { BrandLogo } from '@/components/common/brand-logo';
+import { DeveloperCredit } from '@/components/common/developer-credit';
 import { MotionWrapper } from '@/components/common/motion-wrapper';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -69,6 +70,10 @@ export default async function NotFound() {
           </CardContent>
         </Card>
       </MotionWrapper>
+
+      <footer className="mt-10 text-center">
+        <DeveloperCredit />
+      </footer>
     </div>
   );
 }

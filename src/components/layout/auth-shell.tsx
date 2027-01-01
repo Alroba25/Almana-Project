@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { Activity, Languages, QrCode, ShieldCheck } from 'lucide-react';
 import { AdminLanguageSwitcher } from '@/components/common/admin-language-switcher';
 import { AlmanaSymbol, BrandLogo } from '@/components/common/brand-logo';
+import { DeveloperCredit } from '@/components/common/developer-credit';
 import { ThemeToggle } from '@/components/common/theme-toggle';
 import { useAdminLocale } from '@/context/admin-locale-context';
 
@@ -107,8 +108,9 @@ export function AuthShell({ children }: AuthShellProps) {
 
         <div className="mx-auto my-auto w-full max-w-md py-8">{children}</div>
 
-        <footer className="text-center text-xs text-muted-foreground">
-          {t.auth.authorizedFooter}
+        <footer className="space-y-1.5 text-center text-xs text-muted-foreground">
+          <p>{t.auth.authorizedFooter}</p>
+          <DeveloperCredit />
         </footer>
       </main>
     </div>
